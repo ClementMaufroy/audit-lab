@@ -21,7 +21,7 @@ Une application vide mais sécurisée, en ligne, sur laquelle tous les lots suiv
 5. Les trois membres se connectent.
 
 ## Reste à faire hors code
-- Renseigner `src/config/firebase.ts` avec la configuration du projet Firebase.
+- ~~Renseigner `src/config/firebase.ts`~~ — fait (projet `audit-lab-f3e46`).
 - Publier `firestore.rules` (console Firebase, ou secret `FIREBASE_SERVICE_ACCOUNT` + variable `FIREBASE_PROJECT_ID`).
 - Créer les trois documents `members`.
 
