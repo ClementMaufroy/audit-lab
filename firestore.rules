@@ -48,7 +48,8 @@ service cloud.firestore {
       allow create: if isMember() && validCreate() && shortText('title', 200)
         && data().ref is string && data().ref.matches('^IDEE-[0-9]{4,}$');
       allow update: if isMember() && validUpdate() && shortText('title', 200)
-        && data().ref == resource.data.ref;
+        && data().ref == resource.data.ref
+        && data().commentCount is int && data().commentCount >= 0;
       allow delete: if false;
     }
 
@@ -78,12 +79,16 @@ service cloud.firestore {
     match /comments/{id} {
       allow read: if isMember();
       allow create: if isMember() && data().authorId == request.auth.uid
-        && shortText('body', 5000) && data().deletedAt == null;
+        && shortText('body', 5000) && data().deletedAt == null
+        && data().createdAt is int && data().editedAt == null
+        && data().entityType in ['idea', 'module', 'businessObject', 'screen', 'template'];
       allow update: if isMember() && resource.data.authorId == request.auth.uid
         && data().authorId == resource.data.authorId
         && data().entityId == resource.data.entityId
         && data().entityType == resource.data.entityType
-        && data().createdAt == resource.data.createdAt;
+        && data().createdAt == resource.data.createdAt
+        && data().parentId == resource.data.parentId
+        && shortText('body', 5000);
       allow delete: if false;
     }
 

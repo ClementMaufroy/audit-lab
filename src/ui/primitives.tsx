@@ -64,3 +64,28 @@ export function UpcomingLot({ lot, children }: { lot: string; children: ReactNod
     </Card>
   );
 }
+
+export const fieldClass =
+  "rounded-[10px] border border-line bg-surface px-3 text-[14px] text-ink placeholder:text-muted focus:outline-2 focus:outline-accent";
+
+/** Fenêtre modale accessible : Échap ferme, le titre nomme la fenêtre. */
+export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-5">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="al-modal-title"
+        onKeyDown={(e) => e.key === "Escape" && onClose()}
+        className="al-fade flex w-full max-w-[560px] flex-col gap-3.5 rounded-[20px] bg-surface p-6 text-ink shadow-2xl"
+      >
+        <h2 id="al-modal-title" className="m-0 text-xl font-bold">{title}</h2>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function ErrorText({ children }: { children: ReactNode }) {
+  return <p role="alert" className="m-0 text-sm font-medium text-warn-ink">{children}</p>;
+}

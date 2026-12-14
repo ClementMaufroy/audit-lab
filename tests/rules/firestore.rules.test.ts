@@ -10,7 +10,7 @@ import { deleteDoc, doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 let env: RulesTestEnvironment;
 const now = 1_700_000_000_000;
 const meta = (uid: string) => ({ createdAt: now, createdBy: uid, updatedAt: now, updatedBy: uid, deletedAt: null, schemaVersion: 1 });
-const idea = (uid: string, extra: Record<string, unknown> = {}) => ({ ref: "IDEE-0001", title: "Générer le rapport", status: "new", ...meta(uid), ...extra });
+const idea = (uid: string, extra: Record<string, unknown> = {}) => ({ ref: "IDEE-0001", title: "Générer le rapport", status: "new", commentCount: 0, ...meta(uid), ...extra });
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({
@@ -75,6 +75,12 @@ describe("idées", () => {
   it("interdit la suppression définitive", async () => {
     await assertFails(deleteDoc(doc(as("alice"), "ideas/i1")));
   });
+  it("refuse un compteur de commentaires négatif", async () => {
+    await assertFails(updateDoc(doc(as("bob"), "ideas/i1"), { commentCount: -1, updatedBy: "bob", updatedAt: now + 1 }));
+  });
+  it("autorise un membre à soutenir une idée", async () => {
+    await assertSucceeds(updateDoc(doc(as("bob"), "ideas/i1"), { "reactions.bob": true, updatedBy: "bob", updatedAt: now + 1 }));
+  });
 });
 
 describe("historique, commentaires, activité, compteurs", () => {
@@ -82,6 +88,12 @@ describe("historique, commentaires, activité, compteurs", () => {
     await assertSucceeds(setDoc(doc(as("bob"), "ideas/i1/history/h1"), { at: now, by: "bob", action: "modification", changes: [] }));
     await assertFails(setDoc(doc(as("bob"), "ideas/i1/history/h2"), { at: now, by: "alice", action: "x", changes: [] }));
     await assertFails(updateDoc(doc(as("bob"), "ideas/i1/history/h1"), { action: "falsifié" }));
+  });
+  it("commentaires : création au nom de la personne connectée", async () => {
+    const c = { entityType: "idea", entityId: "i1", parentId: null, body: "Avis", createdAt: now, editedAt: null, deletedAt: null };
+    await assertSucceeds(setDoc(doc(as("bob"), "comments/c2"), { ...c, authorId: "bob" }));
+    await assertFails(setDoc(doc(as("bob"), "comments/c3"), { ...c, authorId: "alice" }));
+    await assertFails(setDoc(doc(as("bob"), "comments/c4"), { ...c, authorId: "bob", body: "" }));
   });
   it("commentaires : seul l'auteur modifie le sien", async () => {
     await assertSucceeds(updateDoc(doc(as("alice"), "comments/c1"), { body: "Bien vu !", editedAt: now + 1 }));

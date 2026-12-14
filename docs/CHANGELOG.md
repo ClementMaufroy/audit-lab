@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 0.2.0 — Lot 1 : idées — en recette
+- Proposer une idée (titre seul suffisant) ; référence IDEE-0001… attribuée dans la même transaction.
+- Liste provisoire des idées, avec corbeille et restauration.
+- Fiche d'idée : titre et 4 rubriques modifiables sur place, jauge de complétude, soutien.
+- Classification : statut (« Transformée » bloqué), priorité MoSCoW, arbitrage avec question obligatoire,
+  mots-clés (sans doublon), liens vers des documents (http/https).
+- Discussion : commentaires, réponses sur un niveau, modification et suppression de ses propres commentaires,
+  compteur tenu à jour dans le même lot d'écriture.
+- Historique lisible champ par champ ; fil d'activité alimenté.
+- Règles de sécurité renforcées (compteur de commentaires, création et modification des commentaires) et testées.
+- 13 nouveaux tests de règles métier (37 au total).
+
 ## 0.1.0 — Socle technique (lot 0) — validé le 14/12/2026
 - Projet React + TypeScript + Vite, Tailwind, application installable (PWA).
 - Couche métier : schémas de tous les objets du MVP, cycle de vie des idées, flux entre modules calculés,

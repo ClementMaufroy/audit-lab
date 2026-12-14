@@ -1,0 +1,169 @@
+import clsx from "clsx";
+import { ChevronLeft, Flag, Heart, RotateCcw, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useAppData } from "../../app/data";
+import { useSession } from "../../app/session";
+import { useAction } from "../../app/useAction";
+import { restoreIdea, toggleReaction, trashIdea, updateIdea } from "../../data/ideas";
+import { IDEA_SECTIONS, ideaCompleteness } from "../../domain/ideas";
+import type { Idea } from "../../domain/schemas";
+import { StatusBadge } from "../../ui/badges";
+import { formatDate } from "../../ui/format";
+import { Avatar, Button, Card, ErrorText } from "../../ui/primitives";
+import { Classification, LinksEditor } from "./Classification";
+import { Discussion } from "./Discussion";
+import { EditableText } from "./EditableText";
+
+export function IdeaPage() {
+  const { id } = useParams();
+  const { ready, ideas } = useAppData();
+  const idea = ideas.find((i) => i.id === id);
+
+  if (!ready) return <p className="text-muted">Chargement…</p>;
+  if (!idea) {
+    return (
+      <div className="flex flex-col gap-3">
+        <BackLink />
+        <p>Cette idée est introuvable.</p>
+      </div>
+    );
+  }
+  return <IdeaSheet idea={idea} />;
+}
+
+function BackLink() {
+  return (
+    <Link to="/idees" className="flex w-fit items-center gap-1.5 py-2 font-medium text-muted no-underline hover:text-ink">
+      <ChevronLeft size={16} aria-hidden="true" /> Retour au mur d'idées
+    </Link>
+  );
+}
+
+function IdeaSheet({ idea }: { idea: Idea }) {
+  const { uid } = useSession();
+  const { memberById } = useAppData();
+  const actor = { uid };
+  const author = memberById(idea.createdBy);
+  const completeness = ideaCompleteness(idea);
+  const supporters = Object.keys(idea.reactions).map((r) => memberById(r)?.displayName ?? "un membre");
+  const reacted = idea.reactions[uid] === true;
+  const inTrash = idea.deletedAt !== null;
+  const [confirmTrash, setConfirmTrash] = useState(false);
+  const { busy, error, run } = useAction();
+
+  return (
+    <div className="al-fade flex flex-col gap-4">
+      <BackLink />
+
+      {inTrash && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3">
+          <Trash2 size={16} aria-hidden="true" />
+          <span className="flex-1">Cette idée est dans la corbeille.</span>
+          <Button className="h-9" onClick={() => void run(() => restoreIdea(actor, idea))} disabled={busy}>
+            <RotateCcw size={14} aria-hidden="true" /> Restaurer
+          </Button>
+        </div>
+      )}
+
+      <Card className="flex flex-wrap items-start justify-between gap-4 px-6 py-5">
+        <div className="min-w-0 flex-[1_1_420px]">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="font-mono text-xs text-muted">{idea.ref}</span>
+            <StatusBadge status={idea.status} />
+          </div>
+          <div className="mt-2 mb-1.5">
+            <EditableText
+              label="Titre"
+              value={idea.title}
+              multiline={false}
+              required
+              maxLength={200}
+              onSave={(title) => updateIdea(actor, idea, { title })}
+              display={<h1 className="m-0 text-[26px] leading-tight font-bold tracking-tight">{idea.title}</h1>}
+            />
+          </div>
+          <div className="flex items-center gap-2 text-[13px] text-muted">
+            <Avatar name={author?.displayName ?? "?"} color={author?.color ?? "#71717A"} size={22} />
+            Proposée par {author?.displayName ?? "un membre"} · {formatDate(idea.createdAt)}
+          </div>
+        </div>
+        <div className="flex items-center gap-2.5">
+          {supporters.length > 0 && <span className="text-xs text-muted">Soutenue par {supporters.join(", ")}</span>}
+          <button
+            aria-pressed={reacted}
+            aria-label="Soutenir cette idée"
+            onClick={() => void run(() => toggleReaction(actor, idea))}
+            className={clsx(
+              "flex h-10 items-center gap-2 rounded-full border px-3.5 font-semibold",
+              reacted ? "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-300" : "border-line bg-surface text-ink"
+            )}
+          >
+            <Heart size={16} aria-hidden="true" fill={reacted ? "currentColor" : "none"} /> {supporters.length}
+          </button>
+        </div>
+      </Card>
+      {error && <ErrorText>{error}</ErrorText>}
+
+      {idea.needsDecision && (
+        <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3.5 dark:border-amber-800 dark:bg-amber-950/40">
+          <Flag size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-warn-ink" />
+          <div>
+            <div className="font-semibold text-warn-ink">Arbitrage requis</div>
+            <div className="text-[13px]">{idea.decisionQuestion}</div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-3.5">
+          <Card className="flex items-center gap-3.5 py-3.5">
+            <span className="text-[13px] font-semibold">Complétude de la fiche</span>
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={completeness.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Complétude">
+              <div className="h-full rounded-full bg-emerald-600 dark:bg-emerald-400" style={{ width: `${completeness.percent}%` }} />
+            </div>
+            <span className="text-[13px] text-muted">{completeness.filled} / {completeness.total} rubriques</span>
+          </Card>
+
+          {IDEA_SECTIONS.map((s) => (
+            <Card key={s.field}>
+              <h2 className="mt-0 mb-2 text-xs font-semibold tracking-wider text-muted uppercase">{s.label}</h2>
+              <EditableText
+                label={s.label}
+                value={idea[s.field]}
+                maxLength={5000}
+                onSave={(v) => updateIdea(actor, idea, { [s.field]: v } as Partial<Idea>)}
+              />
+            </Card>
+          ))}
+
+          <Discussion idea={idea} />
+        </div>
+
+        <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5">
+          <Classification idea={idea} />
+          <LinksEditor idea={idea} />
+          <Card className="flex flex-col gap-2.5 border-dashed">
+            <h2 className="m-0 text-[15px] font-semibold">Fonctionnalités issues de cette idée</h2>
+            <p className="m-0 text-[13px] text-muted">En V2, une idée mûre pourra produire une ou plusieurs fonctionnalités.</p>
+          </Card>
+          {!inTrash && (
+            <div className="flex flex-wrap items-center gap-2">
+              {confirmTrash ? (
+                <>
+                  <span className="text-[13px]">Mettre cette idée à la corbeille ?</span>
+                  <Button className="h-9" onClick={() => void run(() => trashIdea(actor, idea))} disabled={busy}>Confirmer</Button>
+                  <Button variant="ghost" className="h-9" onClick={() => setConfirmTrash(false)}>Annuler</Button>
+                </>
+              ) : (
+                <Button variant="ghost" className="h-9 px-2" onClick={() => setConfirmTrash(true)}>
+                  <Trash2 size={14} aria-hidden="true" /> Mettre à la corbeille
+                </Button>
+              )}
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

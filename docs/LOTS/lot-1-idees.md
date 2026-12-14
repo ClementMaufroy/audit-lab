@@ -1,6 +1,6 @@
 # Lot 1 — Idées
 
-**Statut : spécification proposée, en attente de validation.**
+**Statut : spécification validée le 14/12/2026 ; livré, en attente de recette.**
 
 ## Objectif
 Pouvoir proposer une idée en quelques secondes, la retrouver depuis n'importe quel poste,
