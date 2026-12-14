@@ -6,7 +6,7 @@ Toute nouvelle décision est ajoutée ici et là-bas, sans effacer les précéde
 | # | Décision | Date |
 |---|---|---|
 | D1 | Dépôt GitHub public + GitHub Pages ; aucune donnée ni secret dans le code | 30/11/2026 |
-| D2 | Connexion Google une seule fois par poste ; accès par favori ou application installée | 30/11/2026 |
+| D2 | Connexion une seule fois par poste ; accès par favori ou application installée. **Révisée le 14/12/2026 : e-mail + mot de passe** (comptes créés dans la console) au lieu de Google | 30/11/2026 |
 | D2b | Application installable (PWA) | 30/11/2026 |
 | D3 | « Besoin validé » est un statut de l'idée, pas un objet | 30/11/2026 |
 | D4 | Deux axes de classification : étape d'audit + module | 30/11/2026 |

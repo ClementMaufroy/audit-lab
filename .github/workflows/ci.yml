@@ -68,7 +68,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Ignorée tant que le compte de service n'est pas configuré
         if: env.SERVICE_ACCOUNT == '' || env.PROJECT_ID == ''
-        run: echo "Secret FIREBASE_SERVICE_ACCOUNT ou variable FIREBASE_PROJECT_ID absents : règles non publiées automatiquement."
+        run: |
+          echo "Secret FIREBASE_SERVICE_ACCOUNT ou variable FIREBASE_PROJECT_ID absents - règles non publiées automatiquement."
       - uses: actions/setup-node@v4
         if: env.SERVICE_ACCOUNT != '' && env.PROJECT_ID != ''
         with:

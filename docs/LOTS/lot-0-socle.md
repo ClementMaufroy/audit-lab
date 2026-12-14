@@ -9,12 +9,12 @@ Une application vide mais sécurisée, en ligne, sur laquelle tous les lots suiv
 - Structure du projet et séparation des couches (voir `docs/ARCHITECTURE.md`).
 - Couche métier testée (`src/domain/`, `tests/unit/`).
 - Couche données commune (`src/data/store.ts`) : historique et activité automatiques.
-- Sécurité : connexion Google, liste blanche, règles Firestore testées.
+- Sécurité : connexion e-mail + mot de passe, liste blanche, règles Firestore testées.
 - Coquille : navigation, thème, pages provisoires.
 - CI/CD : vérifications puis mise en ligne automatique.
 
 ## Recette (à faire par l'équipe)
-1. Ouvrir https://clementmaufroy.github.io/audit-lab/ et se connecter avec Google.
+1. Ouvrir https://clementmaufroy.github.io/audit-lab/ et se connecter avec son e-mail et son mot de passe.
 2. Vérifier qu'un compte non inscrit voit son identifiant et n'accède à rien.
 3. Après inscription dans `members` : accès à la navigation, bascule clair/sombre.
 4. Chrome propose « Installer Audit Lab » ; l'application s'ouvre dans sa propre fenêtre.

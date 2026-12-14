@@ -1,7 +1,8 @@
 /**
- * Authentification : Google + liste blanche `members` (décisions D2, D7).
+ * Authentification : e-mail + mot de passe + liste blanche `members` (décisions D2, D7).
+ * Les comptes sont créés par l'équipe dans la console Firebase : pas d'inscription libre.
  */
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
+import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 import { isFirebaseConfigured } from "../config/firebase";
 import { memberSchema, type Member } from "../domain/schemas";
@@ -44,10 +45,13 @@ export function watchAuth(cb: (s: AuthState) => void): () => void {
   };
 }
 
-export async function signInWithGoogle(): Promise<void> {
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
-  await signInWithPopup(firebase().auth, provider);
+export async function signInWithEmail(email: string, password: string): Promise<void> {
+  await signInWithEmailAndPassword(firebase().auth, email.trim(), password);
+}
+
+/** Envoie l'e-mail de réinitialisation du mot de passe (modèle géré dans la console Firebase). */
+export async function sendPasswordReset(email: string): Promise<void> {
+  await sendPasswordResetEmail(firebase().auth, email.trim());
 }
 
 export async function signOutUser(): Promise<void> {

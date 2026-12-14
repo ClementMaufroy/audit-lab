@@ -1,26 +1,53 @@
 import { FlaskConical, LogOut } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import { signInWithGoogle, signOutUser, watchAuth, type AuthState } from "../data/auth";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { sendPasswordReset, signInWithEmail, signOutUser, watchAuth, type AuthState } from "../data/auth";
 import { Button } from "../ui/primitives";
 import { SessionContext } from "./session";
+
+const inputClass = "h-11 rounded-[10px] border border-line bg-bg px-3 text-[15px] text-ink";
 
 /** Laisse entrer uniquement les membres actifs (liste blanche `members`). */
 export function AuthGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ kind: "loading" });
-  const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: "error" | "info"; text: string } | null>(null);
 
   useEffect(() => watchAuth(setState), []);
 
-  const signIn = async () => {
-    setError(null);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setMessage(null);
+    setBusy(true);
     try {
-      await signInWithGoogle();
-    } catch (e) {
-      const code = (e as { code?: string }).code ?? "";
-      if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
-        setError("La connexion n'a pas abouti. Réessayez ; si le problème persiste, vérifiez que la fenêtre Google n'est pas bloquée.");
-      }
+      await signInWithEmail(email, password);
+      setPassword("");
+    } catch (err) {
+      const code = (err as { code?: string }).code ?? "";
+      setMessage({
+        tone: "error",
+        text:
+          code === "auth/too-many-requests"
+            ? "Trop d'essais. Patientez quelques minutes ou réinitialisez votre mot de passe."
+            : code === "auth/network-request-failed"
+              ? "Connexion réseau indisponible."
+              : "E-mail ou mot de passe incorrect."
+      });
+    } finally {
+      setBusy(false);
     }
+  };
+
+  const reset = async () => {
+    setMessage(null);
+    if (!email.trim()) return setMessage({ tone: "error", text: "Saisissez d'abord votre e-mail." });
+    try {
+      await sendPasswordReset(email);
+    } catch {
+      /* même message dans tous les cas : on ne révèle pas si le compte existe */
+    }
+    setMessage({ tone: "info", text: "Si ce compte existe, un e-mail de réinitialisation vient d'être envoyé." });
   };
 
   if (state.kind === "member") {
@@ -49,23 +76,38 @@ export function AuthGate({ children }: { children: ReactNode }) {
         )}
 
         {state.kind === "signedOut" && (
-          <>
-            <p className="mt-0 mb-5 text-muted">Connectez-vous avec votre compte Google. Vous ne le ferez qu'une fois sur ce poste.</p>
-            <Button variant="primary" className="w-full" onClick={signIn}>
-              Se connecter avec Google
+          <form onSubmit={submit} className="flex flex-col gap-3">
+            <p className="mt-0 mb-1 text-muted">Connectez-vous une fois : la session reste mémorisée sur ce poste.</p>
+            <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+              E-mail
+              <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+              Mot de passe
+              <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
+            </label>
+            <Button type="submit" variant="primary" disabled={busy} className="mt-1 w-full">
+              {busy ? "Connexion…" : "Se connecter"}
             </Button>
-            {error && <p role="alert" className="mt-3 text-sm text-warn-ink">{error}</p>}
-          </>
+            <button type="button" onClick={() => void reset()} className="self-start text-sm font-medium text-link">
+              Mot de passe oublié ?
+            </button>
+            {message && (
+              <p role={message.tone === "error" ? "alert" : "status"} className={message.tone === "error" ? "m-0 text-sm text-warn-ink" : "m-0 text-sm text-muted"}>
+                {message.text}
+              </p>
+            )}
+          </form>
         )}
 
         {state.kind === "notMember" && (
           <>
             <p className="mt-0 text-muted">
-              Ce compte ({state.user.email}) n'est pas encore autorisé. Transmettez cet identifiant à la personne qui gère le projet Firebase :
+              Ce compte ({state.user.email}) n'a pas encore de profil dans Audit Lab. Transmettez cet identifiant à la personne qui gère le projet Firebase :
             </p>
             <p className="rounded-lg bg-surface-2 p-3 font-mono text-sm break-all select-all">{state.user.uid}</p>
             <Button variant="ghost" onClick={() => void signOutUser()}>
-              <LogOut size={16} aria-hidden="true" /> Utiliser un autre compte
+              <LogOut size={16} aria-hidden="true" /> Se déconnecter
             </Button>
           </>
         )}

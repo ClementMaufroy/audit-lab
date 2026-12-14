@@ -5,7 +5,7 @@
 ```
 Navigateur / application Chrome installée (PWA)
   └─ Application web statique React + TypeScript, servie par GitHub Pages (/audit-lab/)
-       ├─ Firebase Authentication (Google)  → identité
+       ├─ Firebase Authentication (e-mail + mot de passe) → identité
        └─ Cloud Firestore                   → données temps réel, protégées par firestore.rules
 GitHub Actions : typage + tests + tests des règles + construction → mise en ligne
 ```
@@ -37,7 +37,8 @@ Hypothèse à réexaminer au-delà de quelques milliers d'éléments.
 - Corbeille (`deletedAt`) pour idées et commentaires ; aucune suppression définitive depuis l'application.
 
 ## Sécurité
-- Connexion Google, mémorisée sur le poste (D2).
+- Connexion par e-mail et mot de passe, mémorisée sur le poste (D2, révisée). Les comptes sont créés par
+  l'équipe dans la console Firebase (Authentication → Utilisateurs) ; « Mot de passe oublié » envoie un e-mail.
 - Accès réservé aux comptes présents dans `members` avec `active = true`. La collection `members` n'est
   modifiable que depuis la console Firebase.
 - `firestore.rules` : tout est refusé par défaut ; contrôle de l'auteur, des dates de création, des références ;
@@ -47,7 +48,8 @@ Hypothèse à réexaminer au-delà de quelques milliers d'éléments.
   `FIREBASE_PROJECT_ID` sont définis dans GitHub ; sinon, copier `firestore.rules` dans la console Firebase.
 
 ## Ajouter un membre
-1. La personne se connecte une première fois : l'écran affiche son identifiant.
+1. Console Firebase → Authentication → Utilisateurs → *Ajouter un utilisateur* (e-mail + mot de passe provisoire).
+   Copier l'**UID utilisateur** affiché dans la liste (l'écran de connexion l'affiche aussi à un compte sans profil).
 2. Console Firebase → Firestore → collection `members` → document dont l'identifiant est cet UID, avec :
    `displayName` (texte), `email` (texte), `color` (texte, ex. `#0F766E`), `active` (booléen `true`).
 
