@@ -150,14 +150,14 @@ function ModuleRow({ module: m, count }: { module: Module; count: number }) {
         />
         <InlineInput label="Nom du module" value={m.name} maxLength={80} onCommit={(v) => save({ name: v })} className="min-w-0 flex-[1_1_200px] font-medium" />
         <InlineInput label="Abréviation" value={m.short} maxLength={3} onCommit={(v) => save({ short: v.toUpperCase() })} className="w-16 text-center font-semibold" />
-        <select aria-label="Étape de la cartographie" value={m.bandId ?? ""} onChange={(e) => save({ bandId: e.target.value || null })} className={`${fieldClass} h-9 flex-[0_1_180px]`}>
+        <select aria-label="Étape de la cartographie" value={m.bandId ?? ""} onChange={(e) => save({ bandId: e.target.value || null })} className={`${fieldClass} h-9 w-[180px] max-w-full min-w-0 shrink-0`}>
           <option value="">Sans étape</option>
           {bands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
         <span className="w-[70px] text-center text-xs text-muted">{count} idée(s)</span>
         <IconButton label="Monter" onClick={() => move(-1)} disabled={busy}><ChevronUp size={15} aria-hidden="true" /></IconButton>
         <IconButton label="Descendre" onClick={() => move(1)} disabled={busy}><ChevronDown size={15} aria-hidden="true" /></IconButton>
-        <select aria-label={`Fusionner ${m.name} dans un autre module`} value={mergeInto} onChange={(e) => setMergeInto(e.target.value)} className={`${fieldClass} h-9 flex-[0_1_170px]`}>
+        <select aria-label={`Fusionner ${m.name} dans un autre module`} value={mergeInto} onChange={(e) => setMergeInto(e.target.value)} className={`${fieldClass} h-9 w-[170px] max-w-full min-w-0 shrink-0`}>
           <option value="">Fusionner dans…</option>
           {modules.filter((x) => x.id !== m.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
@@ -276,6 +276,7 @@ function ObjectsSection() {
   const actor = useActor();
   const { objects, modules, ideas, screens, features } = useAppData();
   const [name, setName] = useState("");
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const { busy, error, setError, run } = useAction();
 
   const add = async (e: FormEvent) => {
@@ -303,7 +304,7 @@ function ObjectsSection() {
                 <select
                   value={o.sourceModuleId}
                   onChange={(e) => void run(() => updateItem(actor, "businessObjects", o, { sourceModuleId: e.target.value }))}
-                  className={`${fieldClass} h-9 text-[13px] font-medium text-ink`}
+                  className={`${fieldClass} h-9 w-[200px] max-w-full min-w-0 text-[13px] font-medium text-ink`}
                 >
                   {!source && <option value={o.sourceModuleId}>Module supprimé</option>}
                   {modules.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -315,12 +316,20 @@ function ObjectsSection() {
                 onClick={() => {
                   const v = canDeleteObject(o.id, ideas, screens, features);
                   if (!v.ok) return setError(v.reason);
-                  void run(() => deleteItem("businessObjects", o.id));
+                  setError(null);
+                  setConfirmId(o.id);
                 }}
               >
                 <Trash2 size={14} aria-hidden="true" />
               </IconButton>
             </div>
+            {confirmId === o.id && (
+              <div className="flex flex-wrap items-center gap-2 px-1 text-[13px]">
+                <span>Supprimer définitivement la donnée « {o.name} » ?</span>
+                <Button className="h-8 px-3" disabled={busy} onClick={() => void run(() => deleteItem("businessObjects", o.id)).then((done) => done && setConfirmId(null))}>Supprimer</Button>
+                <Button variant="ghost" className="h-8 px-3" onClick={() => setConfirmId(null)}>Annuler</Button>
+              </div>
+            )}
             <InlineInput label={`Description de ${o.name}`} value={o.description} maxLength={1000} placeholder="Description…" onCommit={(v) => void run(() => updateItem(actor, "businessObjects", o, { description: v }))} className="h-8 text-[13px] text-muted" />
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="mr-1 text-xs font-semibold text-muted">Lue par :</span>

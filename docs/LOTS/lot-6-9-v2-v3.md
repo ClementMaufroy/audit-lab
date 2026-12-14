@@ -43,3 +43,20 @@ Pièces jointes réelles : nécessitent le plan Firebase payant (D5) ; les liens
 6. Renseigner le contexte du projet, exporter un lot : l'ordre, les certitudes et les critères y figurent.
 7. Suivi : déplacer une carte dans le Kanban ; les indicateurs se mettent à jour.
 8. Fusionner un module porteur de fonctionnalités : elles suivent.
+
+
+## Corrections après recette (14/12/2026)
+
+**Constats de Clément**
+1. Clic sur la corbeille d'une donnée sans effet apparent : le message de refus s'affichait en bas de la section, hors de la vue.
+2. Les lignes de modules ne s'affichent pas toutes pareil : la liste « Fusionner dans… » s'élargit pour un nom de module long.
+
+**Analyse d'impact** (présentée et validée avant de coder)
+- Objets : aucun. Règles métier, règles de sécurité, données : inchangées.
+- Écrans : composant commun `ErrorText` (tous les écrans) ; Paramètres (modules, objets métier).
+- Changements : le message de refus défile jusqu'à la vue ; confirmation avant suppression d'une donnée ;
+  largeur fixe des listes déroulantes de Paramètres.
+- Tests : ajout d'un test d'affichage (refus visible, confirmation, annulation).
+
+**Recette** : supprimer une donnée utilisée (message visible), puis une donnée libre (confirmation) ;
+vérifier que les lignes de modules ont toutes la même disposition.

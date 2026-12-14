@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.0.1 — Corrections après recette (Paramètres)
+- Les messages de refus (suppression impossible, etc.) se rendent visibles à l'écran dès qu'ils apparaissent,
+  sur toutes les pages : ils pouvaient s'afficher hors de la vue, donnant l'impression que rien ne se passait.
+- Confirmation demandée avant de supprimer une donnée (objet métier), comme pour les modules.
+- Listes déroulantes de Paramètres à largeur fixe : un nom de module long ne décale plus la disposition des lignes.
+- +1 test d'affichage (101 au total).
+
 ## 1.0.0 — V2 et V3 : fonctionnalités, export complet, dépendances, suivi — en recette
 - Fonctionnalités : transformation d'une idée (une ou plusieurs), fiche de spécification (8 rubriques, données,
   critères d'acceptation), niveau de certitude par rubrique, complétude, cycle de vie à 7 statuts avec règles.

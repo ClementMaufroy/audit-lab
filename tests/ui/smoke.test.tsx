@@ -3,7 +3,7 @@
  * Tests de fumée des écrans : chaque espace s'affiche sans erreur avec des données réalistes.
  * Firebase est remplacé par des données fictives (aucun accès réseau).
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -81,6 +81,20 @@ describe("les écrans s'affichent sans erreur", () => {
   it("paramètres", async () => {
     await show("/parametres", "/parametres", () => import("../../src/features/settings/SettingsPage"), "SettingsPage");
     expect(screen.getByText("Objets métier (données du futur logiciel)")).toBeTruthy();
+  });
+  it("paramètres : refus de suppression visible, confirmation avant de supprimer une donnée", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    await show("/parametres", "/parametres", () => import("../../src/features/settings/SettingsPage"), "SettingsPage");
+    const used = objects.find((o) => o.id === "constat")!;
+    fireEvent.click(screen.getByRole("button", { name: `Supprimer la donnée ${used.name}` }));
+    expect(screen.getByText(/Donnée citée par 1 idée/)).toBeTruthy();
+    expect(scroll).toHaveBeenCalled();
+    const free = objects.find((o) => !["constat", "risque"].includes(o.id))!;
+    fireEvent.click(screen.getByRole("button", { name: `Supprimer la donnée ${free.name}` }));
+    expect(screen.getByText(`Supprimer définitivement la donnée « ${free.name} » ?`)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(screen.queryByText(`Supprimer définitivement la donnée « ${free.name} » ?`)).toBeNull();
   });
   it("fonctionnalités et fiche", async () => {
     await show("/fonctionnalites", "/fonctionnalites", () => import("../../src/features/features/FeaturesPage"), "FeaturesPage");

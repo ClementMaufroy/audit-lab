@@ -3,7 +3,7 @@
  * Toute nouvelle brique d'interface commune vient ici, jamais dans un espace.
  */
 import clsx from "clsx";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "ghost";
 
@@ -86,8 +86,13 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
+/** Message d'erreur ou de refus : il se rend visible à l'écran dès qu'il apparaît ou change. */
 export function ErrorText({ children }: { children: ReactNode }) {
-  return <p role="alert" className="m-0 text-sm font-medium text-warn-ink">{children}</p>;
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  }, [children]);
+  return <p ref={ref} role="alert" className="m-0 text-sm font-medium text-warn-ink">{children}</p>;
 }
 
 /**
