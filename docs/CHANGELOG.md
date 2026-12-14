@@ -1,6 +1,6 @@
 # Journal des versions
 
-## 0.1.0 — Socle technique (lot 0) — en recette
+## 0.1.0 — Socle technique (lot 0) — validé le 14/12/2026
 - Projet React + TypeScript + Vite, Tailwind, application installable (PWA).
 - Couche métier : schémas de tous les objets du MVP, cycle de vie des idées, flux entre modules calculés,
   arborescence des écrans, règles d'intégrité ; 24 tests.

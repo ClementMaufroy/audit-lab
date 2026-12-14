@@ -1,6 +1,6 @@
 # Lot 0 — Socle technique
 
-**Statut : livré, en attente de recette.**
+**Statut : ✅ validé par l'équipe le 14/12/2026.**
 
 ## Objectif
 Une application vide mais sécurisée, en ligne, sur laquelle tous les lots suivants s'appuient.
