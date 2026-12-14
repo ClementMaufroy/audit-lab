@@ -25,7 +25,8 @@ export const COLLECTIONS = {
   screens: "screens",
   comments: "comments",
   activity: "activity",
-  counters: "counters"
+  counters: "counters",
+  presence: "presence"
 } as const;
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];
 

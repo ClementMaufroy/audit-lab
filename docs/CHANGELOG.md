@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 0.3.0 — Lot 2 : mur d'idées — en recette
+- Trois affichages : galerie, Kanban (glisser-déposer à la souris, au doigt ou au clavier, par une poignée),
+  tableau triable. L'affichage choisi est mémorisé.
+- Recherche plein texte et filtres (statut, priorité dont « à définir », auteur, mot-clé, arbitrage requis),
+  conservés dans l'adresse ; réinitialisation en un clic.
+- Corbeille accessible depuis la barre du mur.
+- Présence : « Vincent consulte aussi cette fiche ».
+- Règles métier de filtre, tri et présence (+9 tests, 46 au total) ; règles de sécurité de la présence (+ test).
+
 ## 0.2.0 — Lot 1 : idées — en recette
 - Proposer une idée (titre seul suffisant) ; référence IDEE-0001… attribuée dans la même transaction.
 - Liste provisoire des idées, avec corbeille et restauration.

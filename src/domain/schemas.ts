@@ -168,3 +168,11 @@ export const activitySchema = z.object({
   entityLabel: z.string().max(200)
 });
 export type Activity = z.infer<typeof activitySchema>;
+
+// ---------------------------------------------------------------- Présence (lot 2)
+export const presenceSchema = z.object({
+  id, // uid du membre
+  ideaId: z.string().nullable(),
+  at: ms
+});
+export type Presence = z.infer<typeof presenceSchema>;

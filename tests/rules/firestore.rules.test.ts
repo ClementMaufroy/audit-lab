@@ -110,6 +110,14 @@ describe("historique, commentaires, activité, compteurs", () => {
   });
 });
 
+describe("présence", () => {
+  it("chacun ne déclare que sa propre présence", async () => {
+    await assertSucceeds(setDoc(doc(as("bob"), "presence/bob"), { ideaId: "i1", at: now }));
+    await assertFails(setDoc(doc(as("bob"), "presence/alice"), { ideaId: "i1", at: now }));
+    await assertFails(setDoc(doc(as("intrus"), "presence/intrus"), { ideaId: "i1", at: now }));
+  });
+});
+
 describe("référentiels", () => {
   it("autorise un membre à créer et supprimer un module", async () => {
     await assertSucceeds(setDoc(doc(as("bob"), "modules/m1"), { name: "Rapports", short: "RA", color: "#EA580C", order: 1, ...meta("bob") }));

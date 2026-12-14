@@ -1,13 +1,15 @@
 import clsx from "clsx";
-import { ChevronLeft, Flag, Heart, RotateCcw, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ChevronLeft, Eye, Flag, Heart, RotateCcw, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAppData } from "../../app/data";
 import { useSession } from "../../app/session";
 import { useAction } from "../../app/useAction";
 import { restoreIdea, toggleReaction, trashIdea, updateIdea } from "../../data/ideas";
+import { announcePresence, subscribePresence } from "../../data/presence";
+import { activeViewers } from "../../domain/ideaFilters";
 import { IDEA_SECTIONS, ideaCompleteness } from "../../domain/ideas";
-import type { Idea } from "../../domain/schemas";
+import type { Idea, Presence } from "../../domain/schemas";
 import { StatusBadge } from "../../ui/badges";
 import { formatDate } from "../../ui/format";
 import { Avatar, Button, Card, ErrorText } from "../../ui/primitives";
@@ -51,10 +53,18 @@ function IdeaSheet({ idea }: { idea: Idea }) {
   const inTrash = idea.deletedAt !== null;
   const [confirmTrash, setConfirmTrash] = useState(false);
   const { busy, error, run } = useAction();
+  const viewers = usePresence(idea.id, uid).map((v) => memberById(v)?.displayName ?? "Un membre");
 
   return (
     <div className="al-fade flex flex-col gap-4">
       <BackLink />
+
+      {viewers.length > 0 && (
+        <p role="status" className="m-0 flex items-center gap-2 text-[13px] text-muted">
+          <Eye size={15} aria-hidden="true" />
+          {viewers.join(" et ")} {viewers.length > 1 ? "consultent" : "consulte"} aussi cette fiche : enregistrez vos modifications rubrique par rubrique.
+        </p>
+      )}
 
       {inTrash && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3">
@@ -166,4 +176,23 @@ function IdeaSheet({ idea }: { idea: Idea }) {
       </div>
     </div>
   );
+}
+
+/** Signale sa présence sur la fiche et renvoie les collègues présents (signal renouvelé toutes les 45 s). */
+function usePresence(ideaId: string, uid: string): string[] {
+  const [presences, setPresences] = useState<Presence[]>([]);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => subscribePresence(setPresences), []);
+  useEffect(() => {
+    announcePresence(uid, ideaId);
+    const beat = setInterval(() => {
+      announcePresence(uid, ideaId);
+      setNow(Date.now());
+    }, 45_000);
+    return () => {
+      clearInterval(beat);
+      announcePresence(uid, null);
+    };
+  }, [ideaId, uid]);
+  return activeViewers(presences, ideaId, uid, Math.max(now, ...presences.map((p) => p.at)));
 }

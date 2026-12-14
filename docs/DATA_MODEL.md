@@ -24,6 +24,7 @@ Source de vérité du code : `src/domain/schemas.ts`. Ce document doit rester al
 | `{collection}/{id}/history/{hid}` | `at, by, action, changes[{field,before,after}]` | Ajout seul |
 | `activity/{id}` | `at, actorId, verb, entityType, entityId, entityLabel` | Ajout seul |
 | `counters/{name}` | `next` | +1 uniquement |
+| `presence/{uid}` | `ideaId, at` | Fiche consultée ; chacun n'écrit que la sienne ; valable 2 min |
 
 Mots-clés : stockés sur les idées ; la liste et la fusion des doublons sont calculées.
 Statuts, transitions et échelle MoSCoW : dans le code (`src/domain/workflows.ts`), fixes (D14).
