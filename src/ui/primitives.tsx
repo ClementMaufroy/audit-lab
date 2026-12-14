@@ -89,3 +89,49 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 export function ErrorText({ children }: { children: ReactNode }) {
   return <p role="alert" className="m-0 text-sm font-medium text-warn-ink">{children}</p>;
 }
+
+/**
+ * Champ texte enregistré à la sortie du champ (ou sur Entrée), seulement s'il a changé.
+ * Évite une écriture à chaque frappe.
+ */
+export function InlineInput({
+  value, onCommit, label, maxLength, className, placeholder
+}: { value: string; onCommit: (v: string) => void; label: string; maxLength: number; className?: string; placeholder?: string }) {
+  return (
+    <input
+      key={value}
+      aria-label={label}
+      defaultValue={value}
+      maxLength={maxLength}
+      placeholder={placeholder}
+      onBlur={(e) => {
+        const v = e.target.value.trim();
+        if (!v && !placeholder) e.target.value = value;
+        else if (v !== value) onCommit(v);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          e.currentTarget.value = value;
+          e.currentTarget.blur();
+        }
+      }}
+      className={clsx(fieldClass, "h-9", className)}
+    />
+  );
+}
+
+export function IconButton({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      disabled={disabled}
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-line bg-surface text-muted hover:text-ink disabled:opacity-40"
+    >
+      {children}
+    </button>
+  );
+}

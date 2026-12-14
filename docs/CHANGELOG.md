@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 0.4.0 — Lot 3 : structure du futur logiciel — en recette
+- « Charger la proposition de départ » : 3 étapes, 9 modules, 11 étapes d'audit, 10 objets métier, en un lot.
+- Paramètres : modules (nom, abréviation, couleur, étape, ordre, fusion, suppression protégée), étapes de la
+  cartographie, étapes d'audit, objets métier (source unique, lecteurs), fusion des mots-clés, encart « fixe par conception ».
+- Cartographie : modules par étape avec maturité et fournisseurs ; fiche module (description et objectifs
+  modifiables, données produites et lues, dépendances calculées, idées) ; flux de données calculés.
+- Fiche d'idée : module, étape d'audit, données concernées avec alerte et « Déclarer ce lien ».
+- Mur : filtre par module (dont « non classées »), module sur les cartes et dans le tableau.
+- +9 tests (55 au total).
+
 ## 0.3.0 — Lot 2 : mur d'idées — en recette
 - Trois affichages : galerie, Kanban (glisser-déposer à la souris, au doigt ou au clavier, par une poignée),
   tableau triable. L'affichage choisi est mémorisé.

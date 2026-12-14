@@ -1,5 +1,7 @@
 import { ExternalLink, Flag, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { useAppData } from "../../app/data";
 import { useSession } from "../../app/session";
 import { useAction } from "../../app/useAction";
 import { updateIdea } from "../../data/ideas";
@@ -13,6 +15,7 @@ const selectClass = `${fieldClass} h-10 text-[14px] font-normal text-ink`;
 
 export function Classification({ idea }: { idea: Idea }) {
   const { uid } = useSession();
+  const { modules, auditSteps } = useAppData();
   const actor = { uid };
   const { error, setError, run } = useAction();
 
@@ -55,11 +58,39 @@ export function Classification({ idea }: { idea: Idea }) {
         </select>
       </label>
 
+      <label className={labelClass}>
+        Module envisagé
+        <select
+          className={selectClass}
+          value={idea.moduleId ?? ""}
+          onChange={(e) => void run(() => updateIdea(actor, idea, { moduleId: e.target.value || null }))}
+        >
+          <option value="">Non classée</option>
+          {modules.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+        </select>
+      </label>
+
+      <label className={labelClass}>
+        Étape du processus d'audit
+        <select
+          className={selectClass}
+          value={idea.auditStepId ?? ""}
+          onChange={(e) => void run(() => updateIdea(actor, idea, { auditStepId: e.target.value || null }))}
+        >
+          <option value="">À définir</option>
+          {auditSteps.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </label>
+      {modules.length === 0 && (
+        <p className="m-0 text-xs text-muted">
+          Aucun module pour l'instant : <Link to="/parametres" className="font-semibold text-link">chargez la proposition de départ</Link>.
+        </p>
+      )}
+
       {error && <ErrorText>{error}</ErrorText>}
 
       <DecisionEditor idea={idea} />
       <TagsEditor idea={idea} />
-      <p className="m-0 text-xs text-muted">Module, étape d'audit et données concernées : disponibles au lot 3.</p>
     </Card>
   );
 }

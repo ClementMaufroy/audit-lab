@@ -162,13 +162,14 @@ function CommentItem({ idea, comment, canReply = false }: { idea: Idea; comment:
 }
 
 function History({ entries }: { entries: HistoryEntry[] }) {
-  const { memberById } = useAppData();
+  const { memberById, moduleById, auditSteps } = useAppData();
+  const names = (id: string) => moduleById(id)?.name ?? auditSteps.find((s) => s.id === id)?.name ?? "élément supprimé";
   if (entries.length === 0) return <p className="m-0 text-[13px] text-muted">Aucune modification enregistrée.</p>;
   return (
     <ol className="m-0 flex list-none flex-col gap-3 p-0">
       {entries.map((h) => {
         const who = memberById(h.by);
-        const lines = h.changes.length ? h.changes.map(describeChange) : [h.action === "création" ? "a créé l'idée" : h.action];
+        const lines = h.changes.length ? h.changes.map((c) => describeChange(c, names)) : [h.action === "création" ? "a créé l'idée" : h.action];
         return (
           <li key={h.id} className="flex gap-2.5 text-[13px]">
             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: who?.color ?? "#71717A" }} aria-hidden="true" />

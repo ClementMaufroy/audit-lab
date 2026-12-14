@@ -30,3 +30,12 @@ export function PriorityLabel({ priority }: { priority: Priority | null }) {
   if (!priority) return <span className="text-muted">Priorité à définir</span>;
   return <span className={clsx("font-semibold", PRIORITY_CLASSES[priority])}>{PRIORITY_LABELS[priority]}</span>;
 }
+
+export function ModuleChip({ name, color }: { name: string | undefined; color: string | undefined }) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted">
+      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: color ?? "#A1A1AA" }} />
+      <span className="truncate">{name ?? "Non classée"}</span>
+    </span>
+  );
+}

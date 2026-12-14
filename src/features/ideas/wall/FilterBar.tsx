@@ -18,7 +18,7 @@ export function FilterBar({
   showReset: boolean;
   hideStatus: boolean;
 }) {
-  const { ideas, members } = useAppData();
+  const { ideas, members, modules } = useAppData();
   const tags = useMemo(() => tagCounts(ideas), [ideas]);
 
   return (
@@ -34,6 +34,13 @@ export function FilterBar({
           className={`${fieldClass} h-10 w-full pl-9`}
         />
       </div>
+      {modules.length > 0 && (
+        <select aria-label="Filtrer par module" value={filters.module} onChange={(e) => onChange({ module: e.target.value })} className={selectClass}>
+          <option value="">Tous les modules</option>
+          {modules.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          <option value="none">Non classées</option>
+        </select>
+      )}
       {!hideStatus && (
         <select aria-label="Filtrer par statut" value={filters.status} onChange={(e) => onChange({ status: e.target.value as IdeaStatus | "" })} className={selectClass}>
           <option value="">Tous les statuts</option>

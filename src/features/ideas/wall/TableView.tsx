@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useAppData } from "../../../app/data";
 import type { SortDir, SortKey } from "../../../domain/ideaFilters";
 import type { Idea } from "../../../domain/schemas";
-import { PriorityLabel, StatusBadge } from "../../../ui/badges";
+import { ModuleChip, PriorityLabel, StatusBadge } from "../../../ui/badges";
 import { formatDate } from "../../../ui/format";
 
 const COLUMNS: { key: SortKey; label: string }[] = [
@@ -17,7 +17,7 @@ const COLUMNS: { key: SortKey; label: string }[] = [
 ];
 
 export function TableView({ ideas, sortKey, sortDir, onSort }: { ideas: Idea[]; sortKey: SortKey; sortDir: SortDir; onSort: (k: SortKey) => void }) {
-  const { memberById } = useAppData();
+  const { memberById, moduleById } = useAppData();
   const cell = "border-b border-line px-4 py-2.5";
   return (
     <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
@@ -35,6 +35,7 @@ export function TableView({ ideas, sortKey, sortDir, onSort }: { ideas: Idea[]; 
                 </th>
               );
             })}
+            <th scope="col" className={`${cell} font-semibold`}>Module</th>
           </tr>
         </thead>
         <tbody>
@@ -49,6 +50,7 @@ export function TableView({ ideas, sortKey, sortDir, onSort }: { ideas: Idea[]; 
               <td className={cell}>{memberById(i.createdBy)?.displayName ?? "—"}</td>
               <td className={cell}>{i.commentCount}</td>
               <td className={`${cell} whitespace-nowrap text-muted`}>{formatDate(i.createdAt)}</td>
+              <td className={cell}><ModuleChip name={moduleById(i.moduleId)?.name} color={moduleById(i.moduleId)?.color} /></td>
             </tr>
           ))}
         </tbody>

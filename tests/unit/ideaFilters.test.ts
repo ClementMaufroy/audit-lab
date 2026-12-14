@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_FILTERS, activeViewers, filterIdeas, hasActiveFilters, sortIdeas } from "../../src/domain/ideaFilters";
 import type { IdeaStatus, Priority } from "../../src/domain/schemas";
 
-const idea = (n: number, o: Partial<{ title: string; status: IdeaStatus; priority: Priority | null; createdBy: string; tags: string[]; needsDecision: boolean; commentCount: number }> = {}) => ({
+const idea = (n: number, o: Partial<{ title: string; status: IdeaStatus; priority: Priority | null; createdBy: string; tags: string[]; needsDecision: boolean; commentCount: number; moduleId: string | null }> = {}) => ({
   ref: `IDEE-${String(n).padStart(4, "0")}`,
   title: o.title ?? `Idée ${n}`,
   description: "",
@@ -11,12 +11,13 @@ const idea = (n: number, o: Partial<{ title: string; status: IdeaStatus; priorit
   priority: o.priority === undefined ? null : o.priority,
   createdBy: o.createdBy ?? "c",
   needsDecision: o.needsDecision ?? false,
+  moduleId: o.moduleId ?? null,
   commentCount: o.commentCount ?? 0,
   createdAt: n
 });
 
 const ideas = [
-  idea(1, { title: "Générer le rapport", status: "validated", priority: "must", tags: ["Word"], createdBy: "c" }),
+  idea(1, { title: "Générer le rapport", status: "validated", priority: "must", tags: ["Word"], createdBy: "c", moduleId: "rap" }),
   idea(2, { title: "Relances", status: "new", priority: "should", createdBy: "v", needsDecision: true, commentCount: 3 }),
   idea(3, { title: "Plan d'audit", status: "clarify", priority: "must", createdBy: "v", needsDecision: true }),
   idea(4, { title: "Archivage", status: "rejected", priority: null, createdBy: "m", tags: ["archives"] })
@@ -37,6 +38,11 @@ describe("filtres du mur", () => {
   });
   it("filtre par mot-clé sans tenir compte de la casse", () => {
     expect(filterIdeas(ideas, { ...EMPTY_FILTERS, tag: "word" }).map((i) => i.ref)).toEqual(["IDEE-0001"]);
+  });
+  it("filtre par module, dont « non classées »", () => {
+    expect(filterIdeas(ideas, { ...EMPTY_FILTERS, module: "rap" }).map((i) => i.ref)).toEqual(["IDEE-0001"]);
+    expect(filterIdeas(ideas, { ...EMPTY_FILTERS, module: "none" })).toHaveLength(3);
+    expect(hasActiveFilters({ ...EMPTY_FILTERS, module: "none" })).toBe(true);
   });
   it("signale les filtres actifs", () => {
     expect(hasActiveFilters({ ...EMPTY_FILTERS, decision: true })).toBe(true);

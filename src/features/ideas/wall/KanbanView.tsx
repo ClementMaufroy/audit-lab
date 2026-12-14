@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { useAppData } from "../../../app/data";
 import { IDEA_STATUSES, type Idea, type IdeaStatus } from "../../../domain/schemas";
 import { IDEA_STATUS_LABELS } from "../../../domain/workflows";
-import { StatusBadge } from "../../../ui/badges";
+import { ModuleChip, StatusBadge } from "../../../ui/badges";
 import { CardFooter } from "./IdeaCardParts";
 
 /** Kanban par statut. Le déplacement passe par la poignée (souris, doigt ou clavier). */
@@ -79,7 +79,8 @@ function Column({ status, ideas }: { status: IdeaStatus; ideas: Idea[] }) {
 }
 
 function KanbanCard({ idea }: { idea: Idea }) {
-  const { memberById } = useAppData();
+  const { memberById, moduleById } = useAppData();
+  const mod = moduleById(idea.moduleId);
   const locked = idea.status === "transformed";
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: idea.id, disabled: locked });
   const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined;
@@ -100,6 +101,7 @@ function KanbanCard({ idea }: { idea: Idea }) {
         </button>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <ModuleChip name={mod?.name} color={mod?.color} />
         <Link to={`/idees/${idea.id}`} className="leading-snug font-semibold text-ink no-underline hover:underline">{idea.title}</Link>
         {idea.needsDecision && <span className="text-xs font-semibold text-warn-ink">Arbitrage requis</span>}
         <CardFooter idea={idea} author={memberById(idea.createdBy)} compact />

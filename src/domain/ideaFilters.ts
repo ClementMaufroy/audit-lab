@@ -11,15 +11,16 @@ export interface IdeaFilters {
   author: string; // uid ou ""
   tag: string; // mot-clé ou ""
   decision: boolean; // seulement « arbitrage requis »
+  module: string; // identifiant de module, "none" pour « non classées », ou ""
 }
 
-export const EMPTY_FILTERS: IdeaFilters = { q: "", status: "", priority: "", author: "", tag: "", decision: false };
+export const EMPTY_FILTERS: IdeaFilters = { q: "", status: "", priority: "", author: "", tag: "", decision: false, module: "" };
 
 export function hasActiveFilters(f: IdeaFilters): boolean {
-  return f.q.trim() !== "" || f.status !== "" || f.priority !== "" || f.author !== "" || f.tag !== "" || f.decision;
+  return f.q.trim() !== "" || f.status !== "" || f.priority !== "" || f.author !== "" || f.tag !== "" || f.decision || f.module !== "";
 }
 
-type FilterableIdea = Pick<Idea, "ref" | "title" | "description" | "tags" | "status" | "priority" | "createdBy" | "needsDecision">;
+type FilterableIdea = Pick<Idea, "ref" | "title" | "description" | "tags" | "status" | "priority" | "createdBy" | "needsDecision" | "moduleId">;
 
 export function filterIdeas<T extends FilterableIdea>(ideas: T[], f: IdeaFilters): T[] {
   return ideas.filter(
@@ -29,7 +30,8 @@ export function filterIdeas<T extends FilterableIdea>(ideas: T[], f: IdeaFilters
       (f.priority === "" || (f.priority === "none" ? i.priority === null : i.priority === f.priority)) &&
       (f.author === "" || i.createdBy === f.author) &&
       (f.tag === "" || i.tags.some((t) => fold(t) === fold(f.tag))) &&
-      (!f.decision || i.needsDecision)
+      (!f.decision || i.needsDecision) &&
+      (f.module === "" || (f.module === "none" ? i.moduleId === null : i.moduleId === f.module))
   );
 }
 

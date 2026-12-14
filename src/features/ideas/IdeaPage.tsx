@@ -10,10 +10,11 @@ import { announcePresence, subscribePresence } from "../../data/presence";
 import { activeViewers } from "../../domain/ideaFilters";
 import { IDEA_SECTIONS, ideaCompleteness } from "../../domain/ideas";
 import type { Idea, Presence } from "../../domain/schemas";
-import { StatusBadge } from "../../ui/badges";
+import { ModuleChip, StatusBadge } from "../../ui/badges";
 import { formatDate } from "../../ui/format";
 import { Avatar, Button, Card, ErrorText } from "../../ui/primitives";
 import { Classification, LinksEditor } from "./Classification";
+import { ConcernedData } from "./ConcernedData";
 import { Discussion } from "./Discussion";
 import { EditableText } from "./EditableText";
 
@@ -44,7 +45,7 @@ function BackLink() {
 
 function IdeaSheet({ idea }: { idea: Idea }) {
   const { uid } = useSession();
-  const { memberById } = useAppData();
+  const { memberById, moduleById } = useAppData();
   const actor = { uid };
   const author = memberById(idea.createdBy);
   const completeness = ideaCompleteness(idea);
@@ -81,6 +82,7 @@ function IdeaSheet({ idea }: { idea: Idea }) {
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="font-mono text-xs text-muted">{idea.ref}</span>
             <StatusBadge status={idea.status} />
+            <ModuleChip name={moduleById(idea.moduleId)?.name} color={moduleById(idea.moduleId)?.color} />
           </div>
           <div className="mt-2 mb-1.5">
             <EditableText
@@ -152,6 +154,7 @@ function IdeaSheet({ idea }: { idea: Idea }) {
 
         <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5">
           <Classification idea={idea} />
+          <ConcernedData idea={idea} />
           <LinksEditor idea={idea} />
           <Card className="flex flex-col gap-2.5 border-dashed">
             <h2 className="m-0 text-[15px] font-semibold">Fonctionnalités issues de cette idée</h2>

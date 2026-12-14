@@ -1,0 +1,126 @@
+/**
+ * Référentiels de structure (lot 3) : étapes de cartographie, modules, étapes d'audit, objets métier.
+ * Les vérifications d'intégrité sont faites par src/domain/integrity.ts AVANT d'appeler ces fonctions.
+ */
+import { collection, deleteDoc, doc, writeBatch } from "firebase/firestore";
+import type { ModuleMergePlan } from "../domain/integrity";
+import { mergeTag } from "../domain/integrity";
+import { normalizeObjectLinks } from "../domain/moduleFlows";
+import {
+  SCHEMA_VERSION, auditStepSchema, businessObjectSchema, mapBandSchema, moduleSchema,
+  type AuditStep, type BusinessObject, type Idea, type MapBand, type Module
+} from "../domain/schemas";
+import { SEED_STRUCTURE } from "../domain/structure";
+import { firebase } from "./firebase";
+import { COLLECTIONS, createDocument, subscribeCollection, updateDocument, type Actor, type CollectionName } from "./store";
+
+export const subscribeBands = (cb: (x: MapBand[]) => void) => subscribeCollection(COLLECTIONS.mapBands, mapBandSchema, cb);
+export const subscribeModules = (cb: (x: Module[]) => void) => subscribeCollection(COLLECTIONS.modules, moduleSchema, cb);
+export const subscribeAuditSteps = (cb: (x: AuditStep[]) => void) => subscribeCollection(COLLECTIONS.auditSteps, auditStepSchema, cb);
+export const subscribeObjects = (cb: (x: BusinessObject[]) => void) => subscribeCollection(COLLECTIONS.businessObjects, businessObjectSchema, cb);
+
+type StructureCollection = "mapBands" | "modules" | "auditSteps" | "businessObjects";
+
+export function createItem(actor: Actor, col: StructureCollection, data: Record<string, unknown>, label: string): Promise<string> {
+  const payload = col === "businessObjects" ? normalizeObjectLinks(data as Pick<BusinessObject, "sourceModuleId" | "userModuleIds">) : data;
+  return createDocument(col, actor, payload as Record<string, unknown>, { label, verb: "a ajouté" });
+}
+
+export function updateItem<T extends { id: string; name: string }>(actor: Actor, col: StructureCollection, current: T, patch: Partial<T>): Promise<void> {
+  const final = col === "businessObjects"
+    ? { ...patch, ...normalizeObjectLinks({ ...(current as unknown as BusinessObject), ...(patch as Partial<BusinessObject>) }) }
+    : patch;
+  const changed = Object.fromEntries(Object.entries(final).filter(([k]) => k in patch || k === "userModuleIds")) as Partial<T>;
+  return updateDocument(col, actor, current as T & Record<string, unknown>, changed as Partial<T & Record<string, unknown>>, { label: current.name });
+}
+
+/** Suppression définitive d'un élément de référentiel (autorisée seulement s'il n'est pas utilisé). */
+export async function deleteItem(col: StructureCollection, id: string): Promise<void> {
+  await deleteDoc(doc(firebase().db, col, id));
+}
+
+/** Écrit de nouvelles positions en un seul lot. */
+export async function writeOrders(actor: Actor, col: StructureCollection, orders: { id: string; order: number }[]): Promise<void> {
+  if (orders.length === 0) return;
+  const { db } = firebase();
+  const batch = writeBatch(db);
+  const at = Date.now();
+  for (const o of orders) batch.update(doc(db, col, o.id), { order: o.order, updatedAt: at, updatedBy: actor.uid });
+  await batch.commit();
+}
+
+const meta = (actor: Actor, at: number) => ({ createdAt: at, createdBy: actor.uid, updatedAt: at, updatedBy: actor.uid, deletedAt: null, schemaVersion: SCHEMA_VERSION });
+
+/** Applique une fusion de modules calculée par planModuleMerge, en UN lot atomique. */
+export async function applyModuleMerge(actor: Actor, from: Module, into: Module, plan: ModuleMergePlan): Promise<void> {
+  const { db } = firebase();
+  const at = Date.now();
+  const batch = writeBatch(db);
+  const action = `fusion du module « ${from.name} » dans « ${into.name} »`;
+  for (const u of plan.ideaUpdates) {
+    const ref = doc(db, COLLECTIONS.ideas, u.id);
+    batch.update(ref, { moduleId: u.moduleId, updatedAt: at, updatedBy: actor.uid });
+    batch.set(doc(collection(ref, "history")), { at, by: actor.uid, action, changes: [{ field: "moduleId", before: from.id, after: into.id }] });
+  }
+  for (const u of plan.screenUpdates) batch.update(doc(db, COLLECTIONS.screens, u.id), { moduleId: u.moduleId, updatedAt: at, updatedBy: actor.uid });
+  for (const u of plan.objectUpdates) {
+    batch.update(doc(db, COLLECTIONS.businessObjects, u.id), { sourceModuleId: u.sourceModuleId, userModuleIds: u.userModuleIds, updatedAt: at, updatedBy: actor.uid });
+  }
+  batch.update(doc(db, COLLECTIONS.modules, into.id), { objectives: plan.intoObjectives, updatedAt: at, updatedBy: actor.uid });
+  batch.delete(doc(db, COLLECTIONS.modules, from.id));
+  batch.set(doc(collection(db, COLLECTIONS.activity)), {
+    at, actorId: actor.uid, verb: `a fusionné « ${from.name} » dans`, entityType: "module", entityId: into.id, entityLabel: into.name
+  });
+  await batch.commit();
+}
+
+/** Remplace un mot-clé par un autre sur toutes les idées concernées, en un lot. */
+export async function applyTagMerge(actor: Actor, ideas: Idea[], from: string, into: string): Promise<void> {
+  const { db } = firebase();
+  const at = Date.now();
+  const batch = writeBatch(db);
+  for (const i of ideas.filter((x) => x.tags.includes(from))) {
+    const ref = doc(db, COLLECTIONS.ideas, i.id);
+    const tags = mergeTag(i.tags, from, into);
+    batch.update(ref, { tags, updatedAt: at, updatedBy: actor.uid });
+    batch.set(doc(collection(ref, "history")), { at, by: actor.uid, action: "fusion de mots-clés", changes: [{ field: "tags", before: i.tags, after: tags }] });
+  }
+  await batch.commit();
+}
+
+/** Crée en une fois la proposition de départ (structure vide uniquement). */
+export async function loadSeedStructure(actor: Actor): Promise<void> {
+  const { db } = firebase();
+  const at = Date.now();
+  const batch = writeBatch(db);
+  const id = (col: CollectionName) => doc(collection(db, col)).id;
+  const bandIds = new Map(SEED_STRUCTURE.bands.map((b) => [b.key, id(COLLECTIONS.mapBands)]));
+  const moduleIds = new Map(SEED_STRUCTURE.modules.map((m) => [m.key, id(COLLECTIONS.modules)]));
+  const must = (m: Map<string, string>, k: string) => {
+    const v = m.get(k);
+    if (!v) throw new Error(`Proposition de départ incohérente : ${k}`);
+    return v;
+  };
+  SEED_STRUCTURE.bands.forEach((b, k) => {
+    batch.set(doc(db, COLLECTIONS.mapBands, must(bandIds, b.key)), { name: b.name, subtitle: b.subtitle, order: k + 1, ...meta(actor, at) });
+  });
+  SEED_STRUCTURE.modules.forEach((m, k) => {
+    batch.set(doc(db, COLLECTIONS.modules, must(moduleIds, m.key)), {
+      name: m.name, short: m.short, color: m.color, description: m.description, objectives: m.objectives,
+      bandId: must(bandIds, m.band), order: k + 1, ...meta(actor, at)
+    });
+  });
+  SEED_STRUCTURE.auditSteps.forEach((name, k) => {
+    batch.set(doc(db, COLLECTIONS.auditSteps, id(COLLECTIONS.auditSteps)), { name, order: k + 1, ...meta(actor, at) });
+  });
+  for (const o of SEED_STRUCTURE.objects) {
+    batch.set(doc(db, COLLECTIONS.businessObjects, id(COLLECTIONS.businessObjects)), {
+      name: o.name, description: o.description, sourceModuleId: must(moduleIds, o.source),
+      userModuleIds: o.users.map((u) => must(moduleIds, u)), ...meta(actor, at)
+    });
+  }
+  batch.set(doc(collection(db, COLLECTIONS.activity)), {
+    at, actorId: actor.uid, verb: "a chargé la proposition de départ", entityType: "module", entityId: "structure", entityLabel: "Structure du futur logiciel"
+  });
+  await batch.commit();
+}

@@ -4,13 +4,21 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { subscribeIdeas } from "../data/ideas";
 import { subscribeMembers } from "../data/members";
-import type { Idea, Member } from "../domain/schemas";
+import { subscribeAuditSteps, subscribeBands, subscribeModules, subscribeObjects } from "../data/structure";
+import type { AuditStep, BusinessObject, Idea, MapBand, Member, Module } from "../domain/schemas";
+import { byOrder } from "../domain/structure";
 
 interface AppData {
   ready: boolean;
   ideas: Idea[];
   members: Member[];
+  bands: MapBand[];
+  modules: Module[];
+  auditSteps: AuditStep[];
+  objects: BusinessObject[];
   memberById: (id: string) => Member | undefined;
+  moduleById: (id: string | null) => Module | undefined;
+  objectById: (id: string) => BusinessObject | undefined;
 }
 
 const DataContext = createContext<AppData | null>(null);
@@ -18,16 +26,43 @@ const DataContext = createContext<AppData | null>(null);
 export function DataProvider({ children }: { children: ReactNode }) {
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
+  const [bands, setBands] = useState<MapBand[]>([]);
+  const [modules, setModules] = useState<Module[]>([]);
+  const [auditSteps, setAuditSteps] = useState<AuditStep[]>([]);
+  const [objects, setObjects] = useState<BusinessObject[]>([]);
 
   useEffect(() => {
-    const stops = [subscribeIdeas(setIdeas), subscribeMembers(setMembers)];
+    const stops = [
+      subscribeIdeas(setIdeas),
+      subscribeMembers(setMembers),
+      subscribeBands(setBands),
+      subscribeModules(setModules),
+      subscribeAuditSteps(setAuditSteps),
+      subscribeObjects(setObjects)
+    ];
     return () => stops.forEach((stop) => stop());
   }, []);
 
   const value = useMemo<AppData>(() => {
-    const byId = new Map(members.map((m) => [m.id, m]));
-    return { ready: ideas !== null, ideas: ideas ?? [], members, memberById: (id) => byId.get(id) };
-  }, [ideas, members]);
+    const live = <T extends { deletedAt: number | null }>(xs: T[]) => xs.filter((x) => x.deletedAt === null);
+    const sortedModules = byOrder(live(modules));
+    const liveObjects = live(objects).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    const members_ = new Map(members.map((m) => [m.id, m]));
+    const modules_ = new Map(sortedModules.map((m) => [m.id, m]));
+    const objects_ = new Map(liveObjects.map((o) => [o.id, o]));
+    return {
+      ready: ideas !== null,
+      ideas: ideas ?? [],
+      members,
+      bands: byOrder(live(bands)),
+      modules: sortedModules,
+      auditSteps: byOrder(live(auditSteps)),
+      objects: liveObjects,
+      memberById: (id) => members_.get(id),
+      moduleById: (id) => (id ? modules_.get(id) : undefined),
+      objectById: (id) => objects_.get(id)
+    };
+  }, [ideas, members, bands, modules, auditSteps, objects]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
