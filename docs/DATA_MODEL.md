@@ -36,6 +36,14 @@ Statuts, transitions et échelle MoSCoW : dans le code (`src/domain/workflows.ts
 - Écran : pas de cycle ; non supprimable s'il a des sous-écrans.
 - Alerte sur une idée dont le module lit une donnée sans en être déclaré lecteur (`undeclaredReads`).
 
-## Versions suivantes
-- V2 : `features/{id}` (fonctionnalités et spécifications, rattachées aux idées, modules et écrans), `project/context`.
-- V3 : `dependencies/{id}` (dépendances entre fonctionnalités).
+## V2 et V3 (lots 6 à 9)
+
+| Collection | Champs | Remarques |
+|---|---|---|
+| `features/{id}` | `ref (FN-0001), title, description, status, ideaIds[], primaryModuleId, moduleIds[], screenId, objectIds[], spec{objective, users, preconditions, trigger, behavior, businessRules, interactions, edgeCases}, acceptanceCriteria[], certainty{rubrique: validated\|hypothesis\|open}, validatedBy, validatedAt, commentCount` | Corbeille ; `ref` immuable ; rubriques écrites une à une (`spec.x`) ; listes en ajout/retrait atomique |
+| `features/{id}/history/{hid}` | comme les idées | Ajout seul |
+| `dependencies/{id}` | `fromFeatureId, toFeatureId, type (requires\|sharesData\|impacts), note` | « from nécessite to » ; pas de boucle (vérifiée par la couche métier) ; jamais vers soi-même (règles) |
+| `project/context` | `vision, constraints[], decisions[]` | Document unique, jamais supprimé |
+| `counters/features` | `next` | +1 à +20 (transformation d'une idée en plusieurs fonctionnalités) |
+
+Les commentaires acceptent `entityType = "feature"`.

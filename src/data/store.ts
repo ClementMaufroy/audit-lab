@@ -26,7 +26,10 @@ export const COLLECTIONS = {
   comments: "comments",
   activity: "activity",
   counters: "counters",
-  presence: "presence"
+  presence: "presence",
+  features: "features",
+  dependencies: "dependencies",
+  project: "project"
 } as const;
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];
 
@@ -36,7 +39,8 @@ const HISTORIZED: Partial<Record<CollectionName, EntityType>> = {
   modules: "module",
   businessObjects: "businessObject",
   screens: "screen",
-  templates: "template"
+  templates: "template",
+  features: "feature"
 };
 
 export function subscribeCollection<S extends z.ZodType>(

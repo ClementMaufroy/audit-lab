@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import {
-  Download, FlaskConical, LayoutDashboard, Lightbulb, Lock, LogOut, Map, Monitor, Moon, Plus, SlidersHorizontal, Sun
+  Download, FlaskConical, GitBranch, KanbanSquare, LayoutDashboard, Lightbulb, ListChecks, LogOut, Map, Monitor, Moon, Plus, SlidersHorizontal, Sun
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
@@ -11,21 +11,18 @@ import { Avatar } from "../ui/primitives";
 import { useSession } from "./session";
 import { useTheme } from "./theme";
 
-const NAV: { to: string; label: string; icon: ReactNode; end?: boolean }[] = [
+const NAV: { section?: string; to: string; label: string; icon: ReactNode; end?: boolean }[] = [
   { to: "/", label: "Tableau de bord", icon: <LayoutDashboard size={18} />, end: true },
-  { to: "/idees", label: "Mur d'idées", icon: <Lightbulb size={18} /> },
-  { to: "/cartographie", label: "Cartographie", icon: <Map size={18} /> },
+  { section: "Besoins", to: "/idees", label: "Mur d'idées", icon: <Lightbulb size={18} /> },
+  { section: "Conception", to: "/cartographie", label: "Cartographie", icon: <Map size={18} /> },
   { to: "/ecrans", label: "Écrans et navigation", icon: <Monitor size={18} /> },
-  { to: "/parametres", label: "Paramètres", icon: <SlidersHorizontal size={18} /> },
-  { to: "/exports", label: "Exports et sauvegarde", icon: <Download size={18} /> }
+  { to: "/fonctionnalites", label: "Fonctionnalités", icon: <ListChecks size={18} /> },
+  { to: "/dependances", label: "Dépendances", icon: <GitBranch size={18} /> },
+  { section: "Pilotage", to: "/suivi", label: "Suivi du projet", icon: <KanbanSquare size={18} /> },
+  { to: "/exports", label: "Exports et sauvegarde", icon: <Download size={18} /> },
+  { to: "/parametres", label: "Paramètres", icon: <SlidersHorizontal size={18} /> }
 ];
 
-const NEXT: { label: string; version: string }[] = [
-  { label: "Fonctionnalités", version: "V2" },
-  { label: "Export complet (spécifications)", version: "V2" },
-  { label: "Dépendances entre fonctionnalités", version: "V3" },
-  { label: "Suivi du projet", version: "V3" }
-];
 
 export function Layout() {
   const { member } = useSession();
@@ -56,8 +53,9 @@ export function Layout() {
         </button>
 
         {NAV.map((n) => (
+          <div key={n.to} className="contents">
+          {n.section && <div className="px-2.5 pt-3 pb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">{n.section}</div>}
           <NavLink
-            key={n.to}
             to={n.to}
             end={n.end}
             className={({ isActive }) =>
@@ -70,16 +68,9 @@ export function Layout() {
             <span aria-hidden="true">{n.icon}</span>
             {n.label}
           </NavLink>
-        ))}
-
-        <div className="px-2.5 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">Prochaines versions</div>
-        {NEXT.map((n) => (
-          <div key={n.label} className="flex min-h-9 items-center gap-2.5 px-2.5 text-muted">
-            <Lock size={15} aria-hidden="true" />
-            <span className="flex-1">{n.label}</span>
-            <span className="rounded-md border border-line px-1.5 text-[11px] font-semibold">{n.version}</span>
           </div>
         ))}
+
 
         <div className="min-h-6 flex-1" />
 

@@ -3,7 +3,7 @@
  * Fonctions pures : elles disent si une opération est permise et calculent ses effets.
  * La couche data/ applique ensuite le résultat en UNE transaction.
  */
-import type { BusinessObject, Idea, Module, Screen } from "./schemas";
+import type { BusinessObject, Feature, Idea, Module, Screen } from "./schemas";
 import { normalizeObjectLinks } from "./moduleFlows";
 
 export type Verdict = { ok: true } | { ok: false; reason: string };
@@ -16,6 +16,7 @@ interface World {
   modules: Pick<Module, "id" | "bandId" | "deletedAt">[];
   objects: Pick<BusinessObject, "id" | "sourceModuleId" | "userModuleIds" | "deletedAt">[];
   screens: Pick<Screen, "id" | "parentId" | "templateId" | "moduleId" | "objectIds" | "deletedAt">[];
+  features?: Pick<Feature, "id" | "primaryModuleId" | "moduleIds" | "screenId" | "objectIds" | "deletedAt">[];
 }
 
 export function canDeleteModule(moduleId: string, w: World): Verdict {
@@ -25,6 +26,8 @@ export function canDeleteModule(moduleId: string, w: World): Verdict {
     return no("Ce module est la source unique d'une donnée : changez d'abord cette source.");
   const s = alive(w.screens).filter((x) => x.moduleId === moduleId).length;
   if (s > 0) return no(`Ce module est affiché par ${s} écran(s) : fusionnez-le plutôt dans un autre.`);
+  const f = alive(w.features ?? []).filter((x) => x.primaryModuleId === moduleId || x.moduleIds.includes(moduleId)).length;
+  if (f > 0) return no(`Ce module porte ${f} fonctionnalité(s) : fusionnez-le plutôt dans un autre.`);
   return ok;
 }
 
@@ -41,12 +44,15 @@ export function canDeleteAuditStep(stepId: string, w: World): Verdict {
 export function canDeleteObject(
   objectId: string,
   ideas: Pick<Idea, "objectIds" | "deletedAt">[],
-  screens: Pick<Screen, "objectIds" | "deletedAt">[] = []
+  screens: Pick<Screen, "objectIds" | "deletedAt">[] = [],
+  features: Pick<Feature, "objectIds" | "deletedAt">[] = []
 ): Verdict {
   const n = alive(ideas).filter((i) => i.objectIds.includes(objectId)).length;
   if (n > 0) return no(`Donnée citée par ${n} idée(s) : renommez-la plutôt.`);
   const s = alive(screens).filter((x) => x.objectIds.includes(objectId)).length;
-  return s > 0 ? no(`Donnée affichée par ${s} écran(s) : retirez-la d'abord de ces écrans.`) : ok;
+  if (s > 0) return no(`Donnée affichée par ${s} écran(s) : retirez-la d'abord de ces écrans.`);
+  const f = alive(features).filter((x) => x.objectIds.includes(objectId)).length;
+  return f > 0 ? no(`Donnée nécessaire à ${f} fonctionnalité(s) : renommez-la plutôt.`) : ok;
 }
 
 export function canDeleteTemplate(templateId: string, w: World): Verdict {
@@ -56,13 +62,16 @@ export function canDeleteTemplate(templateId: string, w: World): Verdict {
 
 export function canDeleteScreen(screenId: string, w: World): Verdict {
   const n = alive(w.screens).filter((s) => s.parentId === screenId).length;
-  return n > 0 ? no(`Cet écran a ${n} sous-écran(s) : déplacez-les d'abord.`) : ok;
+  if (n > 0) return no(`Cet écran a ${n} sous-écran(s) : déplacez-les d'abord.`);
+  const f = alive(w.features ?? []).filter((x) => x.screenId === screenId).length;
+  return f > 0 ? no(`${f} fonctionnalité(s) sont rattachées à cet écran : rattachez-les ailleurs d'abord.`) : ok;
 }
 
 export interface ModuleMergePlan {
   ideaUpdates: { id: string; moduleId: string }[];
   screenUpdates: { id: string; moduleId: string }[];
   objectUpdates: { id: string; sourceModuleId: string; userModuleIds: string[] }[];
+  featureUpdates: { id: string; primaryModuleId: string | null; moduleIds: string[] }[];
   intoObjectives: string[];
 }
 
@@ -88,6 +97,12 @@ export function planModuleMerge(
         .map((o) => {
           const n = normalizeObjectLinks({ sourceModuleId: repoint(o.sourceModuleId), userModuleIds: o.userModuleIds.map(repoint) });
           return { id: o.id, ...n };
+        }),
+      featureUpdates: alive(w.features ?? [])
+        .filter((f) => f.primaryModuleId === fromId || f.moduleIds.includes(fromId))
+        .map((f) => {
+          const primaryModuleId = f.primaryModuleId === fromId ? intoId : f.primaryModuleId;
+          return { id: f.id, primaryModuleId, moduleIds: [...new Set(f.moduleIds.map(repoint))].filter((m) => m !== primaryModuleId) };
         }),
       intoObjectives: [...into.objectives, ...from.objectives.filter((x) => !into.objectives.includes(x))]
     }

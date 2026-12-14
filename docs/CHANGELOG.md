@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.0.0 — V2 et V3 : fonctionnalités, export complet, dépendances, suivi — en recette
+- Fonctionnalités : transformation d'une idée (une ou plusieurs), fiche de spécification (8 rubriques, données,
+  critères d'acceptation), niveau de certitude par rubrique, complétude, cycle de vie à 7 statuts avec règles.
+- Contexte du projet et export complet pour Claude d'un lot de fonctionnalités.
+- Dépendances entre fonctionnalités : graphe, refus des boucles, ordre de développement, blocage du développement.
+- Suivi du projet : indicateurs, avancement par module, Kanban des fonctionnalités.
+- Navigation regroupée (Besoins, Conception, Pilotage) ; discussion et historique communs.
+- Intégrité, sauvegardes et règles de sécurité étendues aux nouvelles collections.
+- Tests : 92 tests métier + 8 tests d'affichage des écrans (+ tests des règles dans la CI).
+
 ## 0.6.1 — Robustesse (lot 5 bis) — en recette
 - Les boutons d'initialisation n'apparaissent qu'une fois toutes les données chargées, et chaque initialisation
   vérifie sur le serveur que rien n'existe déjà.

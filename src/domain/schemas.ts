@@ -30,7 +30,7 @@ export type Priority = (typeof PRIORITIES)[number];
 export const TEMPLATE_KINDS = ["page", "list", "sheet", "frame", "dashboard", "form"] as const;
 export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
 
-export const ENTITY_TYPES = ["idea", "module", "businessObject", "screen", "template"] as const;
+export const ENTITY_TYPES = ["idea", "module", "businessObject", "screen", "template", "feature"] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
 
 // ---------------------------------------------------------------- Membres
@@ -176,3 +176,60 @@ export const presenceSchema = z.object({
   at: ms
 });
 export type Presence = z.infer<typeof presenceSchema>;
+
+// ---------------------------------------------------------------- Fonctionnalités (V2, lot 6)
+export const FEATURE_STATUSES = ["toSpecify", "specifying", "specValidated", "ready", "inDev", "inTest", "done"] as const;
+export type FeatureStatus = (typeof FEATURE_STATUSES)[number];
+
+export const SPEC_FIELDS = ["objective", "users", "preconditions", "trigger", "behavior", "businessRules", "interactions", "edgeCases"] as const;
+export type SpecField = (typeof SPEC_FIELDS)[number];
+
+export const CERTAINTIES = ["validated", "hypothesis", "open"] as const;
+export type Certainty = (typeof CERTAINTIES)[number];
+
+const specShape = Object.fromEntries(SPEC_FIELDS.map((f) => [f, z.string().max(8000).default("")])) as Record<SpecField, z.ZodDefault<z.ZodString>>;
+
+export const featureSchema = z.object({
+  id,
+  ref: z.string().regex(/^FN-\d{4,}$/),
+  title: z.string().trim().min(1).max(200),
+  description: z.string().max(5000).default(""),
+  status: z.enum(FEATURE_STATUSES).default("toSpecify"),
+  ideaIds: z.array(id).default([]),
+  primaryModuleId: z.string().nullable().default(null),
+  moduleIds: z.array(id).default([]), // autres modules impactés
+  screenId: z.string().nullable().default(null),
+  objectIds: z.array(id).default([]), // données nécessaires
+  spec: z.object(specShape).default(Object.fromEntries(SPEC_FIELDS.map((f) => [f, ""])) as Record<SpecField, string>),
+  acceptanceCriteria: z.array(z.string().trim().min(1).max(1000)).default([]),
+  certainty: z.record(z.string(), z.enum(CERTAINTIES)).default({}),
+  validatedBy: z.string().nullable().default(null),
+  validatedAt: ms.nullable().default(null),
+  commentCount: z.number().int().nonnegative().default(0),
+  ...metaShape
+});
+export type Feature = z.infer<typeof featureSchema>;
+
+// ---------------------------------------------------------------- Contexte projet (V2, lot 7)
+export const projectContextSchema = z.object({
+  id,
+  vision: z.string().max(10000).default(""),
+  constraints: z.array(z.string().trim().min(1).max(1000)).default([]),
+  decisions: z.array(z.string().trim().min(1).max(1000)).default([]),
+  ...metaShape
+});
+export type ProjectContext = z.infer<typeof projectContextSchema>;
+
+// ---------------------------------------------------------------- Dépendances (V3, lot 8)
+export const DEPENDENCY_TYPES = ["requires", "sharesData", "impacts"] as const;
+export type DependencyType = (typeof DEPENDENCY_TYPES)[number];
+
+export const dependencySchema = z.object({
+  id,
+  fromFeatureId: id,
+  toFeatureId: id,
+  type: z.enum(DEPENDENCY_TYPES),
+  note: z.string().max(1000).default(""),
+  ...metaShape
+});
+export type Dependency = z.infer<typeof dependencySchema>;

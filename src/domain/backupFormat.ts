@@ -10,12 +10,13 @@ export const BACKUP_VERSION = 1;
 /** Collections sauvegardées. `members` est inclus pour mémoire : il n'est jamais restauré automatiquement. */
 export const BACKUP_COLLECTIONS = [
   "members", "ideas", "comments", "activity", "counters",
-  "modules", "mapBands", "auditSteps", "businessObjects", "templates", "screens"
+  "modules", "mapBands", "auditSteps", "businessObjects", "templates", "screens",
+  "features", "dependencies", "project"
 ] as const;
 export type BackupCollection = (typeof BACKUP_COLLECTIONS)[number];
 
 /** Collections dont les documents ont un sous-dossier `history`. */
-export const HISTORY_PARENTS = ["ideas", "modules", "businessObjects", "screens", "templates"] as const;
+export const HISTORY_PARENTS = ["ideas", "modules", "businessObjects", "screens", "templates", "features"] as const;
 
 const docs = z.record(z.string(), z.record(z.string(), z.unknown()));
 

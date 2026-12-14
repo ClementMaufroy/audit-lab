@@ -25,3 +25,4 @@ Toute nouvelle décision est ajoutée ici et là-bas, sans effacer les précéde
 | D17 | Export Markdown simple dans le MVP (lot 5) | 14/12/2026 |
 | D18 | Connexion par e-mail et mot de passe (comptes créés dans la console) | 14/12/2026 |
 | D19 | Restauration par GitHub Actions (compte de service) au lieu d'un import dans l'application ; sauvegardes hebdomadaires chiffrées, 90 jours | 14/12/2026 |
+| D20 | V2 et V3 développées avant la recette du MVP, à la demande de Clément (risque accepté) ; pièces jointes toujours exclues (plan payant) | 14/12/2026 |

@@ -5,8 +5,8 @@ import { applicationDefault, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 
 // Doit rester identique à BACKUP_COLLECTIONS et HISTORY_PARENTS (vérifié par tests/unit/scripts.test.ts).
-const BACKUP_COLLECTIONS = ["members", "ideas", "comments", "activity", "counters", "modules", "mapBands", "auditSteps", "businessObjects", "templates", "screens"];
-const HISTORY_PARENTS = ["ideas", "modules", "businessObjects", "screens", "templates"];
+const BACKUP_COLLECTIONS = ["members", "ideas", "comments", "activity", "counters", "modules", "mapBands", "auditSteps", "businessObjects", "templates", "screens", "features", "dependencies", "project"];
+const HISTORY_PARENTS = ["ideas", "modules", "businessObjects", "screens", "templates", "features"];
 
 const projectId = process.env.FIREBASE_PROJECT_ID;
 if (!projectId) throw new Error("FIREBASE_PROJECT_ID manquant.");

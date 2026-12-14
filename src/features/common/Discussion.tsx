@@ -3,20 +3,21 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useAppData } from "../../app/data";
 import { useSession } from "../../app/session";
 import { useAction } from "../../app/useAction";
-import { addComment, deleteComment, editComment, subscribeIdeaComments, subscribeIdeaHistory } from "../../data/ideas";
+import { addComment, deleteComment, editComment, subscribeComments, subscribeHistory, type DiscussionTarget } from "../../data/comments";
 import { buildThreads } from "../../domain/ideas";
-import type { Comment, HistoryEntry, Idea } from "../../domain/schemas";
+import type { Comment, HistoryEntry } from "../../domain/schemas";
 import { formatRelative } from "../../ui/format";
 import { Avatar, Button, ErrorText, fieldClass } from "../../ui/primitives";
 import { describeChange } from "./historyLabels";
 
-export function Discussion({ idea }: { idea: Idea }) {
+/** Commentaires et historique d'une idée ou d'une fonctionnalité. */
+export function Discussion({ target }: { target: DiscussionTarget }) {
   const [tab, setTab] = useState<"comments" | "history">("comments");
   const [comments, setComments] = useState<Comment[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
 
-  useEffect(() => subscribeIdeaComments(idea.id, setComments), [idea.id]);
-  useEffect(() => subscribeIdeaHistory(idea.id, setHistory), [idea.id]);
+  useEffect(() => subscribeComments(target.kind, target.id, setComments), [target.kind, target.id]);
+  useEffect(() => subscribeHistory(target.kind, target.id, setHistory), [target.kind, target.id]);
 
   const tabClass = (on: boolean) =>
     clsx("-mb-px h-11 border-b-2 px-1.5 font-semibold", on ? "border-accent text-ink" : "border-transparent text-muted");
@@ -25,18 +26,18 @@ export function Discussion({ idea }: { idea: Idea }) {
     <section className="rounded-2xl border border-line bg-surface px-5 pt-2 pb-5">
       <div role="tablist" aria-label="Discussion et historique" className="mb-4 flex gap-4 border-b border-line">
         <button role="tab" aria-selected={tab === "comments"} onClick={() => setTab("comments")} className={tabClass(tab === "comments")}>
-          Commentaires ({idea.commentCount})
+          Commentaires ({target.commentCount})
         </button>
         <button role="tab" aria-selected={tab === "history"} onClick={() => setTab("history")} className={tabClass(tab === "history")}>
           Historique ({history.length})
         </button>
       </div>
-      {tab === "comments" ? <Comments idea={idea} comments={comments} /> : <History entries={history} />}
+      {tab === "comments" ? <Comments target={target} comments={comments} /> : <History entries={history} kind={target.kind} />}
     </section>
   );
 }
 
-function Comments({ idea, comments }: { idea: Idea; comments: Comment[] }) {
+function Comments({ target, comments }: { target: DiscussionTarget; comments: Comment[] }) {
   const { uid } = useSession();
   const [draft, setDraft] = useState("");
   const { busy, error, run } = useAction();
@@ -45,17 +46,17 @@ function Comments({ idea, comments }: { idea: Idea; comments: Comment[] }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!draft.trim()) return;
-    if (await run(() => addComment({ uid }, idea, draft, null))) setDraft("");
+    if (await run(() => addComment({ uid }, target, draft, null))) setDraft("");
   };
 
   return (
     <div className="flex flex-col gap-5">
       {threads.map((t) => (
         <div key={t.comment.id} className="flex flex-col gap-3">
-          <CommentItem idea={idea} comment={t.comment} canReply />
+          <CommentItem target={target} comment={t.comment} canReply />
           {t.replies.length > 0 && (
             <div className="ml-11 flex flex-col gap-3 border-l-2 border-line pl-3.5">
-              {t.replies.map((r) => <CommentItem key={r.id} idea={idea} comment={r} />)}
+              {t.replies.map((r) => <CommentItem key={r.id} target={target} comment={r} />)}
             </div>
           )}
         </div>
@@ -80,7 +81,7 @@ function Comments({ idea, comments }: { idea: Idea; comments: Comment[] }) {
   );
 }
 
-function CommentItem({ idea, comment, canReply = false }: { idea: Idea; comment: Comment; canReply?: boolean }) {
+function CommentItem({ target, comment, canReply = false }: { target: DiscussionTarget; comment: Comment; canReply?: boolean }) {
   const { uid } = useSession();
   const { memberById } = useAppData();
   const author = memberById(comment.authorId);
@@ -99,7 +100,7 @@ function CommentItem({ idea, comment, canReply = false }: { idea: Idea; comment:
   };
   const sendReply = async () => {
     if (!text.trim()) return;
-    if (await run(() => addComment({ uid }, idea, text, comment.id))) setMode("view");
+    if (await run(() => addComment({ uid }, target, text, comment.id))) setMode("view");
   };
 
   return (
@@ -134,7 +135,7 @@ function CommentItem({ idea, comment, canReply = false }: { idea: Idea; comment:
         {mode === "confirmDelete" && (
           <div className="flex flex-wrap items-center gap-2 text-[13px]">
             <span>Supprimer ce commentaire ?</span>
-            <Button className="h-8 px-3" onClick={() => void run(() => deleteComment({ uid }, idea, comment))} disabled={busy}>Oui, supprimer</Button>
+            <Button className="h-8 px-3" onClick={() => void run(() => deleteComment({ uid }, target, comment))} disabled={busy}>Oui, supprimer</Button>
             <Button variant="ghost" className="h-8 px-3" onClick={() => setMode("view")}>Annuler</Button>
           </div>
         )}
@@ -161,15 +162,16 @@ function CommentItem({ idea, comment, canReply = false }: { idea: Idea; comment:
   );
 }
 
-function History({ entries }: { entries: HistoryEntry[] }) {
-  const { memberById, moduleById, auditSteps } = useAppData();
-  const names = (id: string) => moduleById(id)?.name ?? auditSteps.find((s) => s.id === id)?.name ?? "élément supprimé";
+function History({ entries, kind }: { entries: HistoryEntry[]; kind: DiscussionTarget["kind"] }) {
+  const { memberById, moduleById, auditSteps, screens } = useAppData();
+  const names = (id: string) =>
+    moduleById(id)?.name ?? auditSteps.find((s) => s.id === id)?.name ?? screens.find((s) => s.id === id)?.name ?? "élément supprimé";
   if (entries.length === 0) return <p className="m-0 text-[13px] text-muted">Aucune modification enregistrée.</p>;
   return (
     <ol className="m-0 flex list-none flex-col gap-3 p-0">
       {entries.map((h) => {
         const who = memberById(h.by);
-        const lines = h.changes.length ? h.changes.map((c) => describeChange(c, names)) : [h.action === "création" ? "a créé l'idée" : h.action];
+        const lines = h.changes.length ? h.changes.map((c) => describeChange(c, names, kind)) : [h.action === "création" ? (kind === "idea" ? "a créé l'idée" : "a créé la fonctionnalité") : h.action];
         return (
           <li key={h.id} className="flex gap-2.5 text-[13px]">
             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: who?.color ?? "#71717A" }} aria-hidden="true" />

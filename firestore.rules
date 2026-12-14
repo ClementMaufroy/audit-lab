@@ -53,6 +53,38 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Fonctionnalités (V2) : mêmes garanties que les idées.
+    match /features/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && validCreate() && shortText('title', 200)
+        && data().ref is string && data().ref.matches('^FN-[0-9]{4,}$');
+      allow update: if isMember() && validUpdate() && shortText('title', 200)
+        && data().ref == resource.data.ref
+        && data().commentCount is int && data().commentCount >= 0;
+      allow delete: if false;
+    }
+
+    // Dépendances entre fonctionnalités (V3).
+    match /dependencies/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && validCreate()
+        && data().fromFeatureId is string && data().toFeatureId is string
+        && data().fromFeatureId != data().toFeatureId
+        && data().type in ['requires', 'sharesData', 'impacts'];
+      allow update: if isMember() && validUpdate()
+        && data().fromFeatureId != data().toFeatureId
+        && data().type in ['requires', 'sharesData', 'impacts'];
+      allow delete: if isMember();
+    }
+
+    // Contexte du projet (V2) : un document unique, jamais supprimé.
+    match /project/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && validCreate();
+      allow update: if isMember() && validUpdate();
+      allow delete: if false;
+    }
+
     // Référentiels de structure : suppression permise (l'intégrité est vérifiée par
     // la couche métier avant toute suppression, voir src/domain/integrity.ts).
     match /{col}/{id} {
@@ -81,7 +113,7 @@ service cloud.firestore {
       allow create: if isMember() && data().authorId == request.auth.uid
         && shortText('body', 5000) && data().deletedAt == null
         && data().createdAt is int && data().editedAt == null
-        && data().entityType in ['idea', 'module', 'businessObject', 'screen', 'template'];
+        && data().entityType in ['idea', 'module', 'businessObject', 'screen', 'template', 'feature'];
       allow update: if isMember() && resource.data.authorId == request.auth.uid
         && data().authorId == resource.data.authorId
         && data().entityId == resource.data.entityId
@@ -107,11 +139,15 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Compteurs des références lisibles : uniquement +1.
+    // Compteurs des références lisibles : idées +1 ; fonctionnalités jusqu'à +20 (transformation d'une idée en plusieurs).
     match /counters/{name} {
       allow read: if isMember();
-      allow create: if isMember() && data().next == 1;
-      allow update: if isMember() && data().next == resource.data.next + 1;
+      allow create: if isMember() && data().next is int
+        && (name == 'features' ? (data().next >= 1 && data().next <= 20) : data().next == 1);
+      allow update: if isMember() && data().next is int
+        && (name == 'features'
+          ? (data().next > resource.data.next && data().next <= resource.data.next + 20)
+          : data().next == resource.data.next + 1);
       allow delete: if false;
     }
   }

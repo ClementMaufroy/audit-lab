@@ -104,9 +104,35 @@ describe("historique, commentaires, activité, compteurs", () => {
     await assertSucceeds(setDoc(doc(as("bob"), "activity/a1"), { at: now, actorId: "bob", verb: "a créé", entityType: "idea", entityId: "i1", entityLabel: "x" }));
     await assertFails(setDoc(doc(as("bob"), "activity/a2"), { at: now, actorId: "alice", verb: "a créé", entityType: "idea", entityId: "i1", entityLabel: "x" }));
   });
-  it("compteurs : uniquement +1", async () => {
+  it("compteurs : idées uniquement +1, fonctionnalités jusqu'à +20", async () => {
     await assertSucceeds(updateDoc(doc(as("bob"), "counters/ideas"), { next: 2 }));
     await assertFails(updateDoc(doc(as("bob"), "counters/ideas"), { next: 10 }));
+    await assertSucceeds(setDoc(doc(as("bob"), "counters/features"), { next: 3 }));
+    await assertSucceeds(updateDoc(doc(as("bob"), "counters/features"), { next: 5 }));
+    await assertFails(updateDoc(doc(as("bob"), "counters/features"), { next: 50 }));
+    await assertFails(updateDoc(doc(as("bob"), "counters/features"), { next: 4 }));
+  });
+});
+
+describe("fonctionnalités, dépendances, contexte", () => {
+  const feature = (uid: string, extra: Record<string, unknown> = {}) => ({ ref: "FN-0001", title: "Générer le rapport", status: "toSpecify", commentCount: 0, ...meta(uid), ...extra });
+  it("crée une fonctionnalité à son nom, référence immuable, jamais supprimée", async () => {
+    await assertSucceeds(setDoc(doc(as("bob"), "features/f1"), feature("bob")));
+    await assertFails(setDoc(doc(as("bob"), "features/f2"), feature("bob", { ref: "IDEE-0001" })));
+    await assertFails(updateDoc(doc(as("bob"), "features/f1"), { ref: "FN-0009", updatedBy: "bob", updatedAt: now + 1 }));
+    await assertSucceeds(updateDoc(doc(as("alice"), "features/f1"), { "spec.objective": "x", updatedBy: "alice", updatedAt: now + 1 }));
+    await assertFails(deleteDoc(doc(as("bob"), "features/f1")));
+  });
+  it("refuse une dépendance d'une fonctionnalité vers elle-même", async () => {
+    const dep = { fromFeatureId: "a", toFeatureId: "b", type: "requires", note: "", ...meta("bob") };
+    await assertSucceeds(setDoc(doc(as("bob"), "dependencies/d1"), dep));
+    await assertFails(setDoc(doc(as("bob"), "dependencies/d2"), { ...dep, toFeatureId: "a" }));
+    await assertFails(setDoc(doc(as("bob"), "dependencies/d3"), { ...dep, type: "autre" }));
+    await assertSucceeds(deleteDoc(doc(as("bob"), "dependencies/d1")));
+  });
+  it("le contexte projet se modifie mais ne se supprime pas", async () => {
+    await assertSucceeds(setDoc(doc(as("bob"), "project/context"), { vision: "x", constraints: [], decisions: [], ...meta("bob") }));
+    await assertFails(deleteDoc(doc(as("bob"), "project/context")));
   });
 });
 

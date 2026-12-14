@@ -2,13 +2,10 @@
  * Accès aux idées, à leurs commentaires et à leur historique (lot 1).
  */
 import {
-  arrayRemove, arrayUnion, collection, deleteField, doc, increment, onSnapshot, orderBy, query, runTransaction, updateDoc, where, writeBatch
+  arrayRemove, arrayUnion, collection, deleteField, doc, runTransaction, updateDoc, writeBatch
 } from "firebase/firestore";
 import { formatIdeaRef } from "../domain/ideas";
-import {
-  SCHEMA_VERSION, commentSchema, historyEntrySchema, ideaSchema,
-  type Comment, type HistoryEntry, type Idea
-} from "../domain/schemas";
+import { SCHEMA_VERSION, ideaSchema, type Idea } from "../domain/schemas";
 import { firebase } from "./firebase";
 import { COLLECTIONS, restoreDocument, subscribeCollection, trashDocument, updateDocument, type Actor } from "./store";
 
@@ -63,66 +60,6 @@ export async function toggleReaction(actor: Actor, idea: Idea): Promise<void> {
 
 export const trashIdea = (actor: Actor, idea: Idea) => trashDocument(COLLECTIONS.ideas, actor, idea, idea.title);
 export const restoreIdea = (actor: Actor, idea: Idea) => restoreDocument(COLLECTIONS.ideas, actor, idea, idea.title);
-
-// ---------------------------------------------------------------- Historique
-
-export function subscribeIdeaHistory(ideaId: string, cb: (entries: HistoryEntry[]) => void): () => void {
-  const { db } = firebase();
-  return onSnapshot(
-    query(collection(db, COLLECTIONS.ideas, ideaId, "history"), orderBy("at", "desc")),
-    (snap) => cb(snap.docs.flatMap((d) => {
-      const p = historyEntrySchema.safeParse({ id: d.id, ...d.data() });
-      return p.success ? [p.data] : [];
-    })),
-    (e) => console.error("[data] historique", e)
-  );
-}
-
-// ---------------------------------------------------------------- Commentaires
-
-export function subscribeIdeaComments(ideaId: string, cb: (comments: Comment[]) => void): () => void {
-  const { db } = firebase();
-  return onSnapshot(
-    query(collection(db, COLLECTIONS.comments), where("entityType", "==", "idea"), where("entityId", "==", ideaId)),
-    (snap) => cb(snap.docs.flatMap((d) => {
-      const p = commentSchema.safeParse({ id: d.id, ...d.data() });
-      return p.success ? [p.data] : [];
-    })),
-    (e) => console.error("[data] commentaires", e)
-  );
-}
-
-/** Ajoute un commentaire (ou une réponse) et met à jour le compteur de l'idée, dans le même lot. */
-export async function addComment(actor: Actor, idea: Idea, body: string, parentId: string | null): Promise<void> {
-  const { db } = firebase();
-  const at = Date.now();
-  const batch = writeBatch(db);
-  batch.set(doc(collection(db, COLLECTIONS.comments)), {
-    entityType: "idea", entityId: idea.id, parentId, body: body.trim(), authorId: actor.uid, createdAt: at, editedAt: null, deletedAt: null
-  });
-  batch.update(doc(db, COLLECTIONS.ideas, idea.id), { commentCount: increment(1), updatedAt: at, updatedBy: actor.uid });
-  batch.set(doc(collection(db, COLLECTIONS.activity)), {
-    at, actorId: actor.uid, verb: parentId ? "a répondu sur" : "a commenté", entityType: "idea", entityId: idea.id, entityLabel: idea.title.slice(0, 200)
-  });
-  await batch.commit();
-}
-
-export async function editComment(comment: Comment, body: string): Promise<void> {
-  const { db } = firebase();
-  await updateDoc(doc(db, COLLECTIONS.comments, comment.id), { body: body.trim(), editedAt: Date.now() });
-}
-
-/** Corbeille d'un commentaire (jamais de suppression définitive) et compteur décrémenté. */
-export async function deleteComment(actor: Actor, idea: Idea, comment: Comment): Promise<void> {
-  const { db } = firebase();
-  const at = Date.now();
-  const batch = writeBatch(db);
-  batch.update(doc(db, COLLECTIONS.comments, comment.id), { deletedAt: at });
-  batch.update(doc(db, COLLECTIONS.ideas, idea.id), {
-    commentCount: increment(idea.commentCount > 0 ? -1 : 0), updatedAt: at, updatedBy: actor.uid
-  });
-  await batch.commit();
-}
 
 // ---------------------------------------------------------------- Listes : ajouts et retraits sûrs à plusieurs
 

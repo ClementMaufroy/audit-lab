@@ -106,7 +106,7 @@ export function ScreensPage() {
 function ScreenSheet({ screen: s, onAddChild, onSelect }: { screen: Screen; onAddChild: () => void; onSelect: (id: string) => void }) {
   const { uid } = useSession();
   const actor = { uid };
-  const { screens, templates, modules, objects, ideas } = useAppData();
+  const { screens, templates, modules, objects, ideas, features } = useAppData();
   const { busy, error, setError, run } = useAction();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const tpl = templates.find((t) => t.id === s.templateId);
@@ -126,7 +126,7 @@ function ScreenSheet({ screen: s, onAddChild, onSelect }: { screen: Screen; onAd
     if (orders) void run(() => writeOrders(actor, "screens", orders));
   };
   const askDelete = () => {
-    const v = canDeleteScreen(s.id, { ideas, modules, objects, screens });
+    const v = canDeleteScreen(s.id, { ideas, modules, objects, screens, features });
     if (!v.ok) return setError(v.reason);
     setConfirmDelete(true);
   };

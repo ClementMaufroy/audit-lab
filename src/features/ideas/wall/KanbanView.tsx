@@ -65,7 +65,7 @@ function Column({ status, ideas }: { status: IdeaStatus; ideas: Idea[] }) {
       </div>
       {locked && (
         <div className="flex items-start gap-1.5 px-1 text-xs text-muted">
-          <Lock size={12} aria-hidden="true" className="mt-0.5 shrink-0" /> Uniquement via l'action « Transformer en fonctionnalités » (V2)
+          <Lock size={12} aria-hidden="true" className="mt-0.5 shrink-0" /> Uniquement via l'action « Transformer en fonctionnalités », sur la fiche d'une idée validée
         </div>
       )}
       {ideas.map((i) => <KanbanCard key={i.id} idea={i} />)}

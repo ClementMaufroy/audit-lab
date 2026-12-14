@@ -5,6 +5,7 @@ import { useAppData } from "../../app/data";
 import { useSession } from "../../app/session";
 import { subscribeRecentActivity } from "../../data/activity";
 import { dashboardStats } from "../../domain/dashboard";
+import { isSpecified } from "../../domain/features";
 import type { Activity } from "../../domain/schemas";
 import { IDEA_STATUS_LABELS } from "../../domain/workflows";
 import { StatusBadge } from "../../ui/badges";
@@ -18,12 +19,14 @@ const STATUS_BAR: Record<string, string> = {
 export function DashboardPage() {
   const { member } = useSession();
   const navigate = useNavigate();
-  const { ideas, modules, memberById, moduleById } = useAppData();
+  const { ideas, modules, features, memberById, moduleById } = useAppData();
   const [activity, setActivity] = useState<Activity[]>([]);
   const [now] = useState(() => Date.now());
   useEffect(() => subscribeRecentActivity(8, setActivity), []);
 
   const s = useMemo(() => dashboardStats(ideas, modules, now), [ideas, modules, now]);
+  const liveFeatures = features.filter((f) => f.deletedAt === null);
+  const specifiedCount = liveFeatures.filter((f) => isSpecified(f.status)).length;
   const byId = new Map(ideas.map((i) => [i.id, i]));
   const maxModule = Math.max(1, ...s.byModule.map((m) => m.count));
 
@@ -42,7 +45,7 @@ export function DashboardPage() {
       <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3.5">
         <Kpi label="Idées proposées" value={String(s.total)} hint={`dont ${s.thisWeek} cette semaine`} />
         <Kpi label="Besoins validés" value={String(s.validated)} hint={`dont ${s.transformed} transformé(s)`} />
-        <Kpi label="Fonctionnalités spécifiées" value="0" hint="Espace disponible en V2" />
+        <Kpi label="Fonctionnalités spécifiées" value={String(specifiedCount)} hint={`sur ${liveFeatures.length} fonctionnalité(s)`} />
         <Card className="px-5 py-[18px]">
           <div className="text-[13px] font-medium text-muted">Maturité du projet</div>
           <div className="mt-1 text-[34px] font-bold tracking-tight">{s.maturity} %</div>
@@ -131,7 +134,9 @@ export function DashboardPage() {
               const who = memberById(a.actorId);
               const target = a.entityType === "idea" && byId.has(a.entityId)
                 ? <Link to={`/idees/${a.entityId}`} className="font-medium text-link">{a.entityLabel}</Link>
-                : <span className="font-medium">{a.entityLabel}</span>;
+                : a.entityType === "feature"
+                  ? <Link to={`/fonctionnalites/${a.entityId}`} className="font-medium text-link">{a.entityLabel}</Link>
+                  : <span className="font-medium">{a.entityLabel}</span>;
               return (
                 <li key={a.id} className="flex gap-2.5">
                   <Avatar name={who?.displayName ?? "?"} color={who?.color ?? "#71717A"} />

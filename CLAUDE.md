@@ -28,6 +28,7 @@ Les utilisateurs ne sont pas développeurs : explique tes choix en français sim
 et la présenter avant de coder.
 
 ## Avant de déclarer un travail terminé
-`npm run typecheck && npm test && npm run build` doivent passer. Les tests des règles (`npm run test:rules`)
+`npm run typecheck && npm test && npm run build` doivent passer (`npm test` inclut les tests d'affichage
+des écrans, `tests/ui/`, avec des données fictives : les compléter pour tout nouvel écran). Les tests des règles (`npm run test:rules`)
 tournent dans la CI GitHub. Mettre à jour `docs/CHANGELOG.md` et le fichier du lot.
 Un lot n'est **terminé** qu'après validation explicite par l'équipe.

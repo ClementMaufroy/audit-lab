@@ -36,7 +36,7 @@ export const TEMPLATE_KIND_LABELS: Record<TemplateKind, string> = {
 export function canChangeIdeaStatusManually(from: IdeaStatus, to: IdeaStatus): { ok: true } | { ok: false; reason: string } {
   if (from === to) return { ok: false, reason: "Le statut est déjà celui-ci." };
   if (to === "transformed") {
-    return { ok: false, reason: "« Transformée » n'est accessible que par l'action « Transformer en fonctionnalités »." };
+    return { ok: false, reason: "« Transformée » n'est accessible que par le bouton « Transformer en fonctionnalités » de la fiche de l'idée (au statut « Besoin validé »)." };
   }
   if (from === "transformed") {
     return { ok: false, reason: "Une idée transformée ne change plus de statut : ses fonctionnalités portent la suite." };

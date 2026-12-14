@@ -9,6 +9,8 @@ import { IDEA_STATUSES, type IdeaStatus } from "../../domain/schemas";
 import { IDEA_STATUS_LABELS } from "../../domain/workflows";
 import { formatDate } from "../../ui/format";
 import { Button, Card, ErrorText, PageHeader, fieldClass } from "../../ui/primitives";
+import { FeatureExportCard } from "./FeatureExportCard";
+import { ProjectContextCard } from "./ProjectContextCard";
 
 function download(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -23,6 +25,8 @@ export function ExportsPage() {
   return (
     <div className="al-fade flex flex-col gap-4">
       <PageHeader title="Exports et sauvegarde" subtitle="Travailler la conception avec Claude, et garder une copie complète de vos données." />
+      <ProjectContextCard />
+      <FeatureExportCard download={download} />
       <MarkdownExport />
       <div className="grid grid-cols-[repeat(auto-fit,minmax(360px,1fr))] items-start gap-4">
         <JsonBackup />
@@ -70,7 +74,7 @@ function MarkdownExport() {
   return (
     <Card className="flex flex-col gap-3.5">
       <div>
-        <h2 className="m-0 text-base font-semibold">Export pour Claude (Markdown)</h2>
+        <h2 className="m-0 text-base font-semibold">Export de la conception (idées, structure, écrans)</h2>
         <p className="mt-0.5 mb-0 text-[13px] text-muted">
           Un document prêt à coller dans Claude : contexte, structure, règles de source unique, écrans, idées marquées [VALIDÉ], [HYPOTHÈSE] ou [À ARBITRER].
         </p>

@@ -10,13 +10,14 @@ import { announcePresence, subscribePresence } from "../../data/presence";
 import { activeViewers } from "../../domain/ideaFilters";
 import { IDEA_SECTIONS, ideaCompleteness } from "../../domain/ideas";
 import type { Idea, Presence } from "../../domain/schemas";
-import { ModuleChip, StatusBadge } from "../../ui/badges";
+import { FeatureStatusBadge, ModuleChip, StatusBadge } from "../../ui/badges";
 import { formatDate } from "../../ui/format";
 import { Avatar, Button, Card, ErrorText } from "../../ui/primitives";
 import { Classification, LinksEditor } from "./Classification";
 import { ConcernedData } from "./ConcernedData";
-import { Discussion } from "./Discussion";
-import { EditableText } from "./EditableText";
+import { TransformDialog } from "./TransformDialog";
+import { Discussion } from "../common/Discussion";
+import { EditableText } from "../common/EditableText";
 
 export function IdeaPage() {
   const { id } = useParams();
@@ -53,7 +54,10 @@ function IdeaSheet({ idea }: { idea: Idea }) {
   const reacted = idea.reactions[uid] === true;
   const inTrash = idea.deletedAt !== null;
   const [confirmTrash, setConfirmTrash] = useState(false);
+  const [transforming, setTransforming] = useState(false);
   const { busy, error, run } = useAction();
+  const { features } = useAppData();
+  const born = features.filter((f) => f.deletedAt === null && f.ideaIds.includes(idea.id));
   const viewers = usePresence(idea.id, uid).map((v) => memberById(v)?.displayName ?? "Un membre");
 
   return (
@@ -149,17 +153,31 @@ function IdeaSheet({ idea }: { idea: Idea }) {
             </Card>
           ))}
 
-          <Discussion idea={idea} />
+          <Discussion target={{ kind: "idea", id: idea.id, title: idea.title, commentCount: idea.commentCount }} />
         </div>
 
         <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5">
           <Classification idea={idea} />
           <ConcernedData idea={idea} />
           <LinksEditor idea={idea} />
-          <Card className="flex flex-col gap-2.5 border-dashed">
+          <Card className="flex flex-col gap-2.5">
             <h2 className="m-0 text-[15px] font-semibold">Fonctionnalités issues de cette idée</h2>
-            <p className="m-0 text-[13px] text-muted">En V2, une idée mûre pourra produire une ou plusieurs fonctionnalités.</p>
+            {born.map((f) => (
+              <Link key={f.id} to={`/fonctionnalites/${f.id}`} className="flex items-center justify-between gap-2 rounded-[10px] border border-line px-2.5 py-2 text-[13px] text-ink no-underline hover:border-accent">
+                <span className="min-w-0 truncate font-medium">{f.ref} — {f.title}</span>
+                <FeatureStatusBadge status={f.status} />
+              </Link>
+            ))}
+            {born.length === 0 && <p className="m-0 text-[13px] text-muted">Aucune pour l'instant.</p>}
+            {!inTrash && (idea.status === "validated" || idea.status === "transformed") ? (
+              <Button variant={idea.status === "validated" ? "primary" : "secondary"} className="h-10" onClick={() => setTransforming(true)}>
+                {idea.status === "validated" ? "Transformer en fonctionnalités" : "Ajouter des fonctionnalités"}
+              </Button>
+            ) : (
+              <p className="m-0 text-xs text-muted">La transformation est possible une fois le statut « Besoin validé » atteint.</p>
+            )}
           </Card>
+          {transforming && <TransformDialog idea={idea} onClose={() => setTransforming(false)} />}
           {!inTrash && (
             <div className="flex flex-wrap items-center gap-2">
               {confirmTrash ? (

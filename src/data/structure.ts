@@ -66,6 +66,9 @@ export async function applyModuleMerge(actor: Actor, from: Module, into: Module,
     batch.set(doc(collection(ref, "history")), { at, by: actor.uid, action, changes: [{ field: "moduleId", before: from.id, after: into.id }] });
   }
   for (const u of plan.screenUpdates) batch.update(doc(db, COLLECTIONS.screens, u.id), { moduleId: u.moduleId, updatedAt: at, updatedBy: actor.uid });
+  for (const u of plan.featureUpdates) {
+    batch.update(doc(db, COLLECTIONS.features, u.id), { primaryModuleId: u.primaryModuleId, moduleIds: u.moduleIds, updatedAt: at, updatedBy: actor.uid });
+  }
   for (const u of plan.objectUpdates) {
     batch.update(doc(db, COLLECTIONS.businessObjects, u.id), { sourceModuleId: u.sourceModuleId, userModuleIds: u.userModuleIds, updatedAt: at, updatedBy: actor.uid });
   }
