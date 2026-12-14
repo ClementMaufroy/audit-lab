@@ -74,8 +74,11 @@ jobs:
         if: env.SERVICE_ACCOUNT != '' && env.PROJECT_ID != ''
         with:
           node-version: 22
+          cache: npm
       - name: Publier firestore.rules
         if: env.SERVICE_ACCOUNT != '' && env.PROJECT_ID != ''
         run: |
+          npm ci
           echo "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
-          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npx --yes firebase-tools@15 deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" FIREBASE_PROJECT_ID="$PROJECT_ID" node scripts/deploy-rules.mjs
+          rm "$RUNNER_TEMP/sa.json"
