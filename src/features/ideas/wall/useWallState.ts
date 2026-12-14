@@ -27,7 +27,7 @@ export function useWallState() {
     const status = (IDEA_STATUSES as readonly string[]).includes(p("statut")) ? (p("statut") as IdeaStatus) : "";
     const prio = p("priorite");
     const priority = prio === "none" || (PRIORITIES as readonly string[]).includes(prio) ? (prio as Priority | "none") : "";
-    const filters: IdeaFilters = { q: p("q"), status, priority, author: p("auteur"), tag: p("mot"), decision: p("arbitrage") === "1", module: p("module") };
+    const filters: IdeaFilters = { q: p("q"), status, priority, author: p("auteur"), tag: p("mot"), decision: p("arbitrage") === "1", module: p("module"), step: p("etape") };
     const sortKey: SortKey = (SORT_KEYS as readonly string[]).includes(p("tri")) ? (p("tri") as SortKey) : "created";
     const sortDir: SortDir = p("sens") === "asc" ? "asc" : "desc";
     return { view, filters, sortKey, sortDir, trash: p("corbeille") === "1", creating: p("nouvelle") === "1" };
@@ -63,9 +63,10 @@ export function useWallState() {
       ...("author" in f ? { auteur: f.author ?? "" } : {}),
       ...("tag" in f ? { mot: f.tag ?? "" } : {}),
       ...("decision" in f ? { arbitrage: f.decision ? "1" : "" } : {}),
-      ...("module" in f ? { module: f.module ?? "" } : {})
+      ...("module" in f ? { module: f.module ?? "" } : {}),
+      ...("step" in f ? { etape: f.step ?? "" } : {})
     });
-  const resetFilters = () => patch({ q: "", statut: "", priorite: "", auteur: "", mot: "", arbitrage: "", module: "" });
+  const resetFilters = () => patch({ q: "", statut: "", priorite: "", auteur: "", mot: "", arbitrage: "", module: "", etape: "" });
   const setSort = (key: SortKey) =>
     patch({ tri: key, sens: state.sortKey === key && state.sortDir === "asc" ? "desc" : "asc" });
 

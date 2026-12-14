@@ -243,7 +243,7 @@ function AcceptanceCriteria({ feature: f }: { feature: Feature }) {
 function Links({ feature: f }: { feature: Feature }) {
   const { uid } = useSession();
   const actor = { uid };
-  const { ideas, modules, screens, moduleById } = useAppData();
+  const { ideas, modules, screens, moduleById, auditSteps } = useAppData();
   const { error, run } = useAction();
   const origins = f.ideaIds.map((id) => ideas.find((i) => i.id === id)).filter((i) => i !== undefined);
   const available = ideas.filter((i) => i.deletedAt === null && !f.ideaIds.includes(i.id));
@@ -291,6 +291,13 @@ function Links({ feature: f }: { feature: Feature }) {
           })}
         </div>
       </div>
+      <label className={label}>
+        Étape du processus d'audit
+        <select className={select} value={f.auditStepId ?? ""} onChange={(e) => void run(() => updateFeature(actor, f, { auditStepId: e.target.value || null }))}>
+          <option value="">À définir</option>
+          {auditSteps.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </label>
       <label className={label}>
         Écran concerné
         <select className={select} value={f.screenId ?? ""} onChange={(e) => void run(() => updateFeature(actor, f, { screenId: e.target.value || null }))}>

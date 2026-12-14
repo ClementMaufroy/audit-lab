@@ -18,7 +18,7 @@ export function FilterBar({
   showReset: boolean;
   hideStatus: boolean;
 }) {
-  const { ideas, members, modules } = useAppData();
+  const { ideas, members, modules, auditSteps } = useAppData();
   const tags = useMemo(() => tagCounts(ideas), [ideas]);
 
   return (
@@ -39,6 +39,13 @@ export function FilterBar({
           <option value="">Tous les modules</option>
           {modules.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           <option value="none">Non classées</option>
+        </select>
+      )}
+      {auditSteps.length > 0 && (
+        <select aria-label="Filtrer par étape d'audit" value={filters.step} onChange={(e) => onChange({ step: e.target.value })} className={selectClass}>
+          <option value="">Toutes les étapes d'audit</option>
+          {auditSteps.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          <option value="none">Sans étape</option>
         </select>
       )}
       {!hideStatus && (

@@ -110,6 +110,8 @@ describe("les écrans s'affichent sans erreur", () => {
     cleanup();
     await show("/suivi", "/suivi", () => import("../../src/features/tracking/TrackingPage"), "TrackingPage");
     expect(screen.getByText("Avancement par module")).toBeTruthy();
+    expect(screen.getByText("Couverture du processus d'audit")).toBeTruthy();
+    expect(screen.getByText(/Étape\(s\) sans fonctionnalité/)).toBeTruthy();
     cleanup();
     await show("/exports", "/exports", () => import("../../src/features/exports/ExportsPage"), "ExportsPage");
     expect(screen.getByText("Export complet pour Claude (fonctionnalités)")).toBeTruthy();

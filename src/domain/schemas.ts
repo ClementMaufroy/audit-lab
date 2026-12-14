@@ -199,6 +199,7 @@ export const featureSchema = z.object({
   primaryModuleId: z.string().nullable().default(null),
   moduleIds: z.array(id).default([]), // autres modules impactés
   screenId: z.string().nullable().default(null),
+  auditStepId: z.string().nullable().default(null), // étape du processus d'audit servie
   objectIds: z.array(id).default([]), // données nécessaires
   spec: z.object(specShape).default(Object.fromEntries(SPEC_FIELDS.map((f) => [f, ""])) as Record<SpecField, string>),
   acceptanceCriteria: z.array(z.string().trim().min(1).max(1000)).default([]),

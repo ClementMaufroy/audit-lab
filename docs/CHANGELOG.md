@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.1.0 — Étapes du processus d'audit sur les fonctionnalités (D21)
+- Fiche de fonctionnalité : choix de l'étape du processus d'audit servie (facultatif).
+- Filtres par étape d'audit dans Fonctionnalités et sur le mur d'idées (dans l'adresse, partageable).
+- Suivi du projet : tableau de couverture modules × étapes d'audit, avec les étapes encore non couvertes
+  signalées ; chaque nombre ouvre la liste des fonctionnalités concernées.
+- Export pour Claude : l'étape d'audit figure sur chaque fonctionnalité.
+- Une étape utilisée par une fonctionnalité ne peut plus être supprimée (renommer reste possible).
+- +5 tests (105 au total). Règles de sécurité inchangées (champ facultatif, aucun nouvel accès).
+
 ## 1.0.1 — Corrections après recette (Paramètres)
 - Les messages de refus (suppression impossible, etc.) se rendent visibles à l'écran dès qu'ils apparaissent,
   sur toutes les pages : ils pouvaient s'afficher hors de la vue, donnant l'impression que rien ne se passait.

@@ -60,3 +60,23 @@ Pièces jointes réelles : nécessitent le plan Firebase payant (D5) ; les liens
 
 **Recette** : supprimer une donnée utilisée (message visible), puis une donnée libre (confirmation) ;
 vérifier que les lignes de modules ont toutes la même disposition.
+
+## Évolution : étapes du processus d'audit sur les fonctionnalités (D21, 14/12/2026)
+
+**Constat de Clément** : l'encart « Étapes du processus d'audit » des Paramètres ne sert presque jamais
+(seulement sur les idées et dans l'export Markdown) ; l'équipe part des fonctionnalités.
+
+**Analyse d'impact** (présentée et validée avant de coder)
+- Objet : `features.auditStepId` (facultatif, `null` par défaut) — les fonctionnalités existantes restent valides.
+- Règles métier : couverture modules × étapes (`coverageMatrix`), filtre du mur par étape, protection d'une étape
+  utilisée par une fonctionnalité — dans `src/domain/`, avec tests.
+- Écrans : fiche et liste des fonctionnalités, mur d'idées (filtres), Suivi du projet, export pour Claude.
+- Sécurité : `firestore.rules` inchangé (pas de nouvel accès) ; sauvegardes : le champ suit le document.
+
+**Recette**
+1. Sur une fonctionnalité, choisir une étape d'audit : elle apparaît dans l'historique.
+2. Filtrer Fonctionnalités puis le mur par cette étape, puis par « Sans étape ».
+3. Suivi du projet : le tableau de couverture compte la fonctionnalité ; les étapes vides sont signalées ;
+   un clic sur un nombre ouvre la liste filtrée.
+4. Paramètres : la suppression de cette étape est refusée.
+5. Exports : l'étape figure dans l'export pour Claude.

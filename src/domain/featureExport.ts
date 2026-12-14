@@ -4,7 +4,7 @@
  */
 import { DEPENDENCY_LABELS, developmentOrder } from "./dependencies";
 import { CERTAINTY_LABELS, FEATURE_STATUS_LABELS, SPEC_LABELS, certaintyOf, openPoints, type CertaintyKey } from "./features";
-import type { BusinessObject, Dependency, Feature, Idea, Module, ProjectContext, Screen, Template } from "./schemas";
+import type { AuditStep, BusinessObject, Dependency, Feature, Idea, Module, ProjectContext, Screen, Template } from "./schemas";
 import { SPEC_FIELDS } from "./schemas";
 import { IDEA_STATUS_LABELS, TEMPLATE_KIND_LABELS } from "./workflows";
 
@@ -17,6 +17,7 @@ export interface FeatureExportData {
   templates: Template[];
   dependencies: Dependency[];
   context: ProjectContext | null;
+  auditSteps?: AuditStep[];
 }
 
 const dateFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -65,6 +66,8 @@ export function buildFeatureExport(d: FeatureExportData, featureIds: string[], g
     const screen = d.screens.find((s) => s.id === f.screenId);
     const tpl = screen ? d.templates.find((t) => t.id === screen.templateId) : undefined;
     out.push(`Statut : ${FEATURE_STATUS_LABELS[f.status]} · Module : ${m ? inline(m.name) : "à définir"}${others.length ? ` · Impacte aussi : ${others.join(", ")}` : ""}`);
+    const step = (d.auditSteps ?? []).find((x) => x.id === f.auditStepId && x.deletedAt === null);
+    if (step) out.push(`Étape du processus d'audit : ${inline(step.name)}`);
     if (screen) out.push(`Écran : ${inline(screen.name)}${tpl ? ` (gabarit « ${inline(tpl.name)} », ${TEMPLATE_KIND_LABELS[tpl.kind]})` : ""}${screen.note ? ` — ${inline(screen.note)}` : ""}`);
     if (f.description.trim()) out.push("", quote(f.description));
 

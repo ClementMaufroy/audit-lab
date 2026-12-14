@@ -9,7 +9,7 @@ import { changeFeatureStatus } from "../../data/features";
 import { blockersOf } from "../../domain/dependencies";
 import { FEATURE_STATUS_LABELS, canChangeFeatureStatus, specCompleteness } from "../../domain/features";
 import { FEATURE_STATUSES, type Feature, type FeatureStatus } from "../../domain/schemas";
-import { trackingStats } from "../../domain/tracking";
+import { coverageMatrix, trackingStats } from "../../domain/tracking";
 import { FEATURE_STATUS_COLORS, FeatureStatusBadge, ModuleChip } from "../../ui/badges";
 import { Card, ErrorText, PageHeader } from "../../ui/primitives";
 
@@ -89,6 +89,8 @@ export function TrackingPage() {
         </Card>
       </div>
 
+      <CoverageCard />
+
       {notice && (notice.tone === "error" ? <ErrorText>{notice.text}</ErrorText> : <p role="status" className="m-0 text-sm text-muted">{notice.text}</p>)}
       {!ready && <p className="text-muted">Chargement…</p>}
 
@@ -158,5 +160,72 @@ function TrackCard({ feature: f }: { feature: Feature }) {
         </span>
       </div>
     </div>
+  );
+}
+
+/** Couverture du processus d'audit : fonctionnalités par module et par étape d'audit. */
+function CoverageCard() {
+  const { features, modules, auditSteps, moduleById } = useAppData();
+  const c = useMemo(() => coverageMatrix(features, modules, auditSteps), [features, modules, auditSteps]);
+  const stepName = (id: string | null) => (id === null ? "Sans étape" : auditSteps.find((x) => x.id === id)?.name ?? "");
+  const link = (moduleId: string | null, stepId: string | null) =>
+    `/fonctionnalites?module=${moduleId ?? "none"}&etape=${stepId ?? "none"}`;
+  return (
+    <Card>
+      <h2 className="mt-0 mb-1 text-[15px] font-semibold">Couverture du processus d'audit</h2>
+      <p className="mt-0 mb-3 text-[13px] text-muted">
+        Nombre de fonctionnalités par module et par étape d'audit. Une colonne vide signale une étape que le futur logiciel ne couvre pas encore.
+        Cliquez sur un nombre pour voir les fonctionnalités concernées.
+      </p>
+      {auditSteps.length === 0 ? (
+        <p className="m-0 text-[13px] text-muted">Aucune étape d'audit : ajoutez-les dans Paramètres.</p>
+      ) : (
+        <>
+          {c.uncoveredSteps.length > 0 && (
+            <p role="status" className="mt-0 mb-3 flex items-center gap-1.5 text-[13px] font-medium text-warn-ink">
+              <AlertTriangle size={14} aria-hidden="true" />
+              Étape(s) sans fonctionnalité : {c.uncoveredSteps.map(stepName).join(", ")}.
+            </p>
+          )}
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-[13px]">
+              <caption className="sr-only">Fonctionnalités par module (lignes) et par étape d'audit (colonnes)</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="p-2 text-left font-semibold text-muted">Module</th>
+                  {c.steps.map((st) => (
+                    <th key={st ?? "none"} scope="col" className={clsx("p-2 text-center font-semibold", st !== null && c.uncoveredSteps.includes(st) ? "text-warn-ink" : "text-muted")}>{stepName(st)}</th>
+                  ))}
+                  <th scope="col" className="p-2 text-center font-semibold text-muted">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {c.rows.map((r) => {
+                  const m = moduleById(r.moduleId);
+                  return (
+                    <tr key={r.moduleId ?? "none"} className="border-t border-line">
+                      <th scope="row" className="p-2 text-left font-normal"><ModuleChip name={m?.name ?? "Sans module"} color={m?.color} /></th>
+                      {r.cells.map((n, k) => (
+                        <td key={k} className="p-2 text-center">
+                          {n > 0
+                            ? <Link to={link(r.moduleId, c.steps[k] ?? null)} className="inline-block min-w-7 rounded-md bg-surface-2 px-2 py-0.5 font-semibold text-ink no-underline hover:underline">{n}</Link>
+                            : <span className="text-muted" aria-label="aucune">·</span>}
+                        </td>
+                      ))}
+                      <td className="p-2 text-center font-semibold">{r.total}</td>
+                    </tr>
+                  );
+                })}
+                <tr className="border-t-2 border-line">
+                  <th scope="row" className="p-2 text-left font-semibold">Total</th>
+                  {c.stepTotals.map((n, k) => <td key={k} className="p-2 text-center font-semibold">{n}</td>)}
+                  <td className="p-2 text-center font-semibold">{c.stepTotals.reduce((a, b) => a + b, 0)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </Card>
   );
 }

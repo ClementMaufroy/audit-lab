@@ -12,15 +12,16 @@ export interface IdeaFilters {
   tag: string; // mot-clé ou ""
   decision: boolean; // seulement « arbitrage requis »
   module: string; // identifiant de module, "none" pour « non classées », ou ""
+  step: string; // identifiant d'étape d'audit, "none" pour « sans étape », ou ""
 }
 
-export const EMPTY_FILTERS: IdeaFilters = { q: "", status: "", priority: "", author: "", tag: "", decision: false, module: "" };
+export const EMPTY_FILTERS: IdeaFilters = { q: "", status: "", priority: "", author: "", tag: "", decision: false, module: "", step: "" };
 
 export function hasActiveFilters(f: IdeaFilters): boolean {
-  return f.q.trim() !== "" || f.status !== "" || f.priority !== "" || f.author !== "" || f.tag !== "" || f.decision || f.module !== "";
+  return f.q.trim() !== "" || f.status !== "" || f.priority !== "" || f.author !== "" || f.tag !== "" || f.decision || f.module !== "" || f.step !== "";
 }
 
-type FilterableIdea = Pick<Idea, "ref" | "title" | "description" | "tags" | "status" | "priority" | "createdBy" | "needsDecision" | "moduleId">;
+type FilterableIdea = Pick<Idea, "ref" | "title" | "description" | "tags" | "status" | "priority" | "createdBy" | "needsDecision" | "moduleId"> & { auditStepId?: string | null };
 
 export function filterIdeas<T extends FilterableIdea>(ideas: T[], f: IdeaFilters): T[] {
   return ideas.filter(
@@ -31,7 +32,8 @@ export function filterIdeas<T extends FilterableIdea>(ideas: T[], f: IdeaFilters
       (f.author === "" || i.createdBy === f.author) &&
       (f.tag === "" || i.tags.some((t) => fold(t) === fold(f.tag))) &&
       (!f.decision || i.needsDecision) &&
-      (f.module === "" || (f.module === "none" ? i.moduleId === null : i.moduleId === f.module))
+      (f.module === "" || (f.module === "none" ? i.moduleId === null : i.moduleId === f.module)) &&
+      (f.step === "" || (f.step === "none" ? (i.auditStepId ?? null) === null : i.auditStepId === f.step))
   );
 }
 

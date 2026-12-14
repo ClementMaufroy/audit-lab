@@ -16,7 +16,7 @@ interface World {
   modules: Pick<Module, "id" | "bandId" | "deletedAt">[];
   objects: Pick<BusinessObject, "id" | "sourceModuleId" | "userModuleIds" | "deletedAt">[];
   screens: Pick<Screen, "id" | "parentId" | "templateId" | "moduleId" | "objectIds" | "deletedAt">[];
-  features?: Pick<Feature, "id" | "primaryModuleId" | "moduleIds" | "screenId" | "objectIds" | "deletedAt">[];
+  features?: (Pick<Feature, "id" | "primaryModuleId" | "moduleIds" | "screenId" | "objectIds" | "deletedAt"> & { auditStepId?: string | null })[];
 }
 
 export function canDeleteModule(moduleId: string, w: World): Verdict {
@@ -38,7 +38,9 @@ export function canDeleteBand(bandId: string, w: World): Verdict {
 
 export function canDeleteAuditStep(stepId: string, w: World): Verdict {
   const n = alive(w.ideas).filter((i) => i.auditStepId === stepId).length;
-  return n > 0 ? no(`Étape utilisée par ${n} idée(s) : renommez-la plutôt.`) : ok;
+  if (n > 0) return no(`Étape utilisée par ${n} idée(s) : renommez-la plutôt.`);
+  const f = alive(w.features ?? []).filter((x) => x.auditStepId === stepId).length;
+  return f > 0 ? no(`Étape utilisée par ${f} fonctionnalité(s) : renommez-la plutôt.`) : ok;
 }
 
 export function canDeleteObject(

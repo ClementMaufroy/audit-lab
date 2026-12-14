@@ -40,7 +40,7 @@ Statuts, transitions et échelle MoSCoW : dans le code (`src/domain/workflows.ts
 
 | Collection | Champs | Remarques |
 |---|---|---|
-| `features/{id}` | `ref (FN-0001), title, description, status, ideaIds[], primaryModuleId, moduleIds[], screenId, objectIds[], spec{objective, users, preconditions, trigger, behavior, businessRules, interactions, edgeCases}, acceptanceCriteria[], certainty{rubrique: validated\|hypothesis\|open}, validatedBy, validatedAt, commentCount` | Corbeille ; `ref` immuable ; rubriques écrites une à une (`spec.x`) ; listes en ajout/retrait atomique |
+| `features/{id}` | `ref (FN-0001), title, description, status, ideaIds[], primaryModuleId, moduleIds[], screenId, auditStepId, objectIds[], spec{objective, users, preconditions, trigger, behavior, businessRules, interactions, edgeCases}, acceptanceCriteria[], certainty{rubrique: validated\|hypothesis\|open}, validatedBy, validatedAt, commentCount` | Corbeille ; `ref` immuable ; rubriques écrites une à une (`spec.x`) ; listes en ajout/retrait atomique |
 | `features/{id}/history/{hid}` | comme les idées | Ajout seul |
 | `dependencies/{id}` | `fromFeatureId, toFeatureId, type (requires\|sharesData\|impacts), note` | « from nécessite to » ; pas de boucle (vérifiée par la couche métier) ; jamais vers soi-même (règles) |
 | `project/context` | `vision, constraints[], decisions[]` | Document unique, jamais supprimé |

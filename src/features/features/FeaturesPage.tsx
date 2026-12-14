@@ -13,11 +13,12 @@ import { FeatureStatusBadge, ModuleChip } from "../../ui/badges";
 import { Button, ErrorText, Modal, PageHeader, fieldClass } from "../../ui/primitives";
 
 export function FeaturesPage() {
-  const { ready, features, modules, moduleById, ideas } = useAppData();
+  const { ready, features, modules, moduleById, ideas, auditSteps } = useAppData();
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const status = (params.get("statut") ?? "") as FeatureStatus | "";
   const moduleId = params.get("module") ?? "";
+  const stepId = params.get("etape") ?? "";
   const trash = params.get("corbeille") === "1";
   const [creating, setCreating] = useState(false);
   const set = (k: string, v: string) => setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
@@ -27,9 +28,10 @@ export function FeaturesPage() {
     () => pool.filter((f) =>
       (!q.trim() || fold(`${f.ref} ${f.title} ${f.description}`).includes(fold(q.trim()))) &&
       (!status || f.status === status) &&
-      (!moduleId || (moduleId === "none" ? f.primaryModuleId === null : f.primaryModuleId === moduleId || f.moduleIds.includes(moduleId)))
+      (!moduleId || (moduleId === "none" ? f.primaryModuleId === null : f.primaryModuleId === moduleId || f.moduleIds.includes(moduleId))) &&
+      (!stepId || (stepId === "none" ? f.auditStepId === null : f.auditStepId === stepId))
     ),
-    [pool, q, status, moduleId]
+    [pool, q, status, moduleId, stepId]
   );
   const trashCount = features.filter((f) => f.deletedAt !== null).length;
 
@@ -61,6 +63,13 @@ export function FeaturesPage() {
           {modules.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           <option value="none">Sans module</option>
         </select>
+        {auditSteps.length > 0 && (
+          <select aria-label="Filtrer par étape d'audit" value={stepId} onChange={(e) => set("etape", e.target.value)} className={`${fieldClass} h-10`}>
+            <option value="">Toutes les étapes d'audit</option>
+            {auditSteps.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            <option value="none">Sans étape</option>
+          </select>
+        )}
       </div>
 
       {!ready && <p className="text-muted">Chargement…</p>}

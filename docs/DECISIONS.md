@@ -26,3 +26,4 @@ Toute nouvelle décision est ajoutée ici et là-bas, sans effacer les précéde
 | D18 | Connexion par e-mail et mot de passe (comptes créés dans la console) | 14/12/2026 |
 | D19 | Restauration par GitHub Actions (compte de service) au lieu d'un import dans l'application ; sauvegardes hebdomadaires chiffrées, 90 jours | 14/12/2026 |
 | D20 | V2 et V3 développées avant la recette du MVP, à la demande de Clément (risque accepté) ; pièces jointes toujours exclues (plan payant) | 14/12/2026 |
+| D21 | Les étapes du processus d'audit (axe de D4) s'appliquent aussi aux fonctionnalités ; filtres par étape et tableau de couverture modules × étapes dans le Suivi | 14/12/2026 |
