@@ -4,8 +4,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { subscribeIdeas } from "../data/ideas";
 import { subscribeMembers } from "../data/members";
-import { subscribeAuditSteps, subscribeBands, subscribeModules, subscribeObjects } from "../data/structure";
-import type { AuditStep, BusinessObject, Idea, MapBand, Member, Module } from "../domain/schemas";
+import { subscribeAuditSteps, subscribeBands, subscribeModules, subscribeObjects, subscribeScreens, subscribeTemplates } from "../data/structure";
+import type { AuditStep, BusinessObject, Idea, MapBand, Member, Module, Screen, Template } from "../domain/schemas";
 import { byOrder } from "../domain/structure";
 
 interface AppData {
@@ -16,6 +16,8 @@ interface AppData {
   modules: Module[];
   auditSteps: AuditStep[];
   objects: BusinessObject[];
+  templates: Template[];
+  screens: Screen[];
   memberById: (id: string) => Member | undefined;
   moduleById: (id: string | null) => Module | undefined;
   objectById: (id: string) => BusinessObject | undefined;
@@ -30,6 +32,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [modules, setModules] = useState<Module[]>([]);
   const [auditSteps, setAuditSteps] = useState<AuditStep[]>([]);
   const [objects, setObjects] = useState<BusinessObject[]>([]);
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [screens, setScreens] = useState<Screen[]>([]);
 
   useEffect(() => {
     const stops = [
@@ -38,7 +42,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       subscribeBands(setBands),
       subscribeModules(setModules),
       subscribeAuditSteps(setAuditSteps),
-      subscribeObjects(setObjects)
+      subscribeObjects(setObjects),
+      subscribeTemplates(setTemplates),
+      subscribeScreens(setScreens)
     ];
     return () => stops.forEach((stop) => stop());
   }, []);
@@ -58,11 +64,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
       modules: sortedModules,
       auditSteps: byOrder(live(auditSteps)),
       objects: liveObjects,
+      templates: live(templates).sort((a, b) => a.name.localeCompare(b.name, "fr")),
+      screens: live(screens),
       memberById: (id) => members_.get(id),
       moduleById: (id) => (id ? modules_.get(id) : undefined),
       objectById: (id) => objects_.get(id)
     };
-  }, [ideas, members, bands, modules, auditSteps, objects]);
+  }, [ideas, members, bands, modules, auditSteps, objects, templates, screens]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

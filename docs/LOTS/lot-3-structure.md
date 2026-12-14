@@ -2,7 +2,7 @@
 
 **Statut : lancé le 14/12/2026 à la demande de Clément (recettes des lots 1 et 2 à venir) ; livré, en attente de recette.**
 
-> Point d'attention pour le lot 4 : brancher la collection `screens` dans les vérifications de suppression et le plan de fusion des modules (`SettingsPage`, repère « branchés au lot 4 »).
+> Point d'attention pour le lot 4 : brancher la collection `screens` dans les vérifications de suppression et le plan de fusion des modules — **fait au lot 4**.
 
 ## Objectif
 Décrire l'architecture du futur logiciel : modules, étapes, objets métier et flux de données,

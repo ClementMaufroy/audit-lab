@@ -91,6 +91,7 @@ describe("intégrité des référentiels", () => {
     expect(canDeleteModule("rap", world).ok).toBe(false);
     expect(canDeleteModule("cst", world).ok).toBe(false);
     expect(canDeleteModule("empty", world).ok).toBe(true);
+    expect(canDeleteModule("empty", { ...world, screens: [...world.screens, { id: "e3", parentId: null, templateId: null, moduleId: "empty", objectIds: [], deletedAt: null }] }).ok).toBe(false);
     expect(canDeleteModule("old", world).ok).toBe(true); // seule une idée supprimée y pointe
   });
   it("protège étapes, données, gabarits et écrans utilisés", () => {
@@ -98,6 +99,8 @@ describe("intégrité des référentiels", () => {
     expect(canDeleteBand("b3", world).ok).toBe(true);
     expect(canDeleteAuditStep("s1", world).ok).toBe(false);
     expect(canDeleteObject("constat", [{ objectIds: ["constat"], deletedAt: null }]).ok).toBe(false);
+    expect(canDeleteObject("constat", [], [{ objectIds: ["constat"], deletedAt: null }]).ok).toBe(false);
+    expect(canDeleteObject("constat", [], []).ok).toBe(true);
     expect(canDeleteTemplate("t1", world).ok).toBe(false);
     expect(canDeleteScreen("e1", world).ok).toBe(false);
     expect(canDeleteScreen("e2", world).ok).toBe(true);

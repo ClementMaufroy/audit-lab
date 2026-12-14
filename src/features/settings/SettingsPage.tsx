@@ -113,12 +113,12 @@ function ModulesSection() {
 
 function ModuleRow({ module: m, count }: { module: Module; count: number }) {
   const actor = useActor();
-  const { modules, bands, ideas, objects } = useAppData();
+  const { modules, bands, ideas, objects, screens } = useAppData();
   const [mergeInto, setMergeInto] = useState<string>("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { busy, error, setError, run } = useAction();
   const target = modules.find((x) => x.id === mergeInto);
-  const world = { ideas, modules, objects, screens: [] }; // écrans : branchés au lot 4
+  const world = { ideas, modules, objects, screens };
 
   const save = (patch: Partial<Module>) => void run(() => updateItem(actor, "modules", m, patch));
   const move = (dir: -1 | 1) => {
@@ -186,9 +186,9 @@ function ModuleRow({ module: m, count }: { module: Module; count: number }) {
 
 function BandsSection() {
   const actor = useActor();
-  const { bands, modules, ideas, objects } = useAppData();
+  const { bands, modules, ideas, objects, screens } = useAppData();
   const { busy, error, setError, run } = useAction();
-  const world = { ideas, modules, objects, screens: [] }; // écrans : branchés au lot 4
+  const world = { ideas, modules, objects, screens };
 
   return (
     <Section title="Étapes de la cartographie" intro="Les grandes colonnes de la cartographie. Une étape ne peut être supprimée que vide.">
@@ -226,10 +226,10 @@ function BandsSection() {
 
 function AuditStepsSection() {
   const actor = useActor();
-  const { auditSteps, ideas, modules, objects } = useAppData();
+  const { auditSteps, ideas, modules, objects, screens } = useAppData();
   const [name, setName] = useState("");
   const { busy, error, setError, run } = useAction();
-  const world = { ideas, modules, objects, screens: [] }; // écrans : branchés au lot 4
+  const world = { ideas, modules, objects, screens };
 
   const add = async (e: FormEvent) => {
     e.preventDefault();
@@ -274,7 +274,7 @@ function AuditStepsSection() {
 
 function ObjectsSection() {
   const actor = useActor();
-  const { objects, modules, ideas } = useAppData();
+  const { objects, modules, ideas, screens } = useAppData();
   const [name, setName] = useState("");
   const { busy, error, setError, run } = useAction();
 
@@ -313,7 +313,7 @@ function ObjectsSection() {
               <IconButton
                 label={`Supprimer la donnée ${o.name}`}
                 onClick={() => {
-                  const v = canDeleteObject(o.id, ideas);
+                  const v = canDeleteObject(o.id, ideas, screens);
                   if (!v.ok) return setError(v.reason);
                   void run(() => deleteItem("businessObjects", o.id));
                 }}

@@ -23,6 +23,8 @@ export function canDeleteModule(moduleId: string, w: World): Verdict {
   if (n > 0) return no(`Ce module porte ${n} idée(s) : fusionnez-le plutôt dans un autre.`);
   if (alive(w.objects).some((o) => o.sourceModuleId === moduleId))
     return no("Ce module est la source unique d'une donnée : changez d'abord cette source.");
+  const s = alive(w.screens).filter((x) => x.moduleId === moduleId).length;
+  if (s > 0) return no(`Ce module est affiché par ${s} écran(s) : fusionnez-le plutôt dans un autre.`);
   return ok;
 }
 
@@ -36,9 +38,15 @@ export function canDeleteAuditStep(stepId: string, w: World): Verdict {
   return n > 0 ? no(`Étape utilisée par ${n} idée(s) : renommez-la plutôt.`) : ok;
 }
 
-export function canDeleteObject(objectId: string, ideas: Pick<Idea, "objectIds" | "deletedAt">[]): Verdict {
+export function canDeleteObject(
+  objectId: string,
+  ideas: Pick<Idea, "objectIds" | "deletedAt">[],
+  screens: Pick<Screen, "objectIds" | "deletedAt">[] = []
+): Verdict {
   const n = alive(ideas).filter((i) => i.objectIds.includes(objectId)).length;
-  return n > 0 ? no(`Donnée citée par ${n} idée(s) : renommez-la plutôt.`) : ok;
+  if (n > 0) return no(`Donnée citée par ${n} idée(s) : renommez-la plutôt.`);
+  const s = alive(screens).filter((x) => x.objectIds.includes(objectId)).length;
+  return s > 0 ? no(`Donnée affichée par ${s} écran(s) : retirez-la d'abord de ces écrans.`) : ok;
 }
 
 export function canDeleteTemplate(templateId: string, w: World): Verdict {

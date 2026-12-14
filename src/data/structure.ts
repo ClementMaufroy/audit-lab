@@ -7,10 +7,10 @@ import type { ModuleMergePlan } from "../domain/integrity";
 import { mergeTag } from "../domain/integrity";
 import { normalizeObjectLinks } from "../domain/moduleFlows";
 import {
-  SCHEMA_VERSION, auditStepSchema, businessObjectSchema, mapBandSchema, moduleSchema,
-  type AuditStep, type BusinessObject, type Idea, type MapBand, type Module
+  SCHEMA_VERSION, auditStepSchema, businessObjectSchema, mapBandSchema, moduleSchema, screenSchema, templateSchema,
+  type AuditStep, type BusinessObject, type Idea, type MapBand, type Module, type Screen, type Template
 } from "../domain/schemas";
-import { SEED_STRUCTURE } from "../domain/structure";
+import { SEED_SCREENS, SEED_STRUCTURE } from "../domain/structure";
 import { firebase } from "./firebase";
 import { COLLECTIONS, createDocument, subscribeCollection, updateDocument, type Actor, type CollectionName } from "./store";
 
@@ -18,8 +18,10 @@ export const subscribeBands = (cb: (x: MapBand[]) => void) => subscribeCollectio
 export const subscribeModules = (cb: (x: Module[]) => void) => subscribeCollection(COLLECTIONS.modules, moduleSchema, cb);
 export const subscribeAuditSteps = (cb: (x: AuditStep[]) => void) => subscribeCollection(COLLECTIONS.auditSteps, auditStepSchema, cb);
 export const subscribeObjects = (cb: (x: BusinessObject[]) => void) => subscribeCollection(COLLECTIONS.businessObjects, businessObjectSchema, cb);
+export const subscribeTemplates = (cb: (x: Template[]) => void) => subscribeCollection(COLLECTIONS.templates, templateSchema, cb);
+export const subscribeScreens = (cb: (x: Screen[]) => void) => subscribeCollection(COLLECTIONS.screens, screenSchema, cb);
 
-type StructureCollection = "mapBands" | "modules" | "auditSteps" | "businessObjects";
+type StructureCollection = "mapBands" | "modules" | "auditSteps" | "businessObjects" | "templates" | "screens";
 
 export function createItem(actor: Actor, col: StructureCollection, data: Record<string, unknown>, label: string): Promise<string> {
   const payload = col === "businessObjects" ? normalizeObjectLinks(data as Pick<BusinessObject, "sourceModuleId" | "userModuleIds">) : data;
@@ -121,6 +123,39 @@ export async function loadSeedStructure(actor: Actor): Promise<void> {
   }
   batch.set(doc(collection(db, COLLECTIONS.activity)), {
     at, actorId: actor.uid, verb: "a chargé la proposition de départ", entityType: "module", entityId: "structure", entityLabel: "Structure du futur logiciel"
+  });
+  await batch.commit();
+}
+
+/**
+ * Charge les gabarits et l'exemple de navigation de la maquette (aucun gabarit existant uniquement).
+ * Modules et objets métier sont retrouvés par leur nom ; absents, le lien est laissé vide.
+ */
+export async function loadSeedScreens(actor: Actor, modules: Module[], objects: BusinessObject[]): Promise<void> {
+  const { db } = firebase();
+  const at = Date.now();
+  const batch = writeBatch(db);
+  const templateIds = new Map(SEED_SCREENS.templates.map((t) => [t.key, doc(collection(db, COLLECTIONS.templates)).id]));
+  const screenIds = new Map(SEED_SCREENS.screens.map((s) => [s.key, doc(collection(db, COLLECTIONS.screens)).id]));
+  const moduleByName = new Map(modules.map((m) => [m.name, m.id]));
+  const objectByName = new Map(objects.map((o) => [o.name, o.id]));
+  for (const t of SEED_SCREENS.templates) {
+    batch.set(doc(db, COLLECTIONS.templates, templateIds.get(t.key) as string), { name: t.name, kind: t.kind, description: t.description, ...meta(actor, at) });
+  }
+  SEED_SCREENS.screens.forEach((s, k) => {
+    batch.set(doc(db, COLLECTIONS.screens, screenIds.get(s.key) as string), {
+      name: s.name,
+      parentId: s.parent ? screenIds.get(s.parent) ?? null : null,
+      templateId: templateIds.get(s.template) ?? null,
+      moduleId: s.module ? moduleByName.get(s.module) ?? null : null,
+      objectIds: s.objects.map((o) => objectByName.get(o)).filter((x): x is string => typeof x === "string"),
+      note: s.note,
+      order: k + 1,
+      ...meta(actor, at)
+    });
+  });
+  batch.set(doc(collection(db, COLLECTIONS.activity)), {
+    at, actorId: actor.uid, verb: "a chargé l'exemple de navigation", entityType: "screen", entityId: "navigation", entityLabel: "Écrans et navigation"
   });
   await batch.commit();
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEED_STRUCTURE, moduleShort, moveInOrder, nextColor, nextOrder } from "../../src/domain/structure";
+import { SEED_SCREENS, SEED_STRUCTURE, moduleShort, moveInOrder, nextColor, nextOrder } from "../../src/domain/structure";
 
 describe("proposition de départ", () => {
   const moduleKeys = new Set(SEED_STRUCTURE.modules.map((m) => m.key));
@@ -43,5 +43,31 @@ describe("outils d'ordre et d'apparence", () => {
   it("fait tourner les couleurs", () => {
     expect(nextColor("#4f46e5")).toBe("#0891B2");
     expect(nextColor("#000000")).toBe("#4F46E5");
+  });
+});
+
+
+describe("proposition de départ des écrans", () => {
+  const keys = new Set(SEED_SCREENS.screens.map((s) => s.key));
+  const templates = new Set(SEED_SCREENS.templates.map((t) => t.key));
+  const moduleNames = new Set(SEED_STRUCTURE.modules.map((m) => m.name));
+  const objectNames = new Set(SEED_STRUCTURE.objects.map((o) => o.name));
+  it("référence des parents et des gabarits existants, sans cycle", () => {
+    for (const s of SEED_SCREENS.screens) {
+      expect(s.parent === null || keys.has(s.parent)).toBe(true);
+      expect(templates.has(s.template)).toBe(true);
+    }
+    // les parents sont toujours déclarés avant leurs enfants : pas de cycle possible
+    const seen = new Set<string>();
+    for (const s of SEED_SCREENS.screens) {
+      expect(s.parent === null || seen.has(s.parent)).toBe(true);
+      seen.add(s.key);
+    }
+  });
+  it("désigne des modules et objets métier de la proposition de départ", () => {
+    for (const s of SEED_SCREENS.screens) {
+      expect(s.module === null || moduleNames.has(s.module)).toBe(true);
+      expect(s.objects.every((o) => objectNames.has(o))).toBe(true);
+    }
   });
 });

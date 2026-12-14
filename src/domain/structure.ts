@@ -85,3 +85,35 @@ export const SEED_STRUCTURE: SeedStructure = {
     { key: "plan-annuel", name: "Plan annuel", description: "Missions retenues pour une année, avec leur calendrier.", source: "pil", users: ["pre", "rep"] }
   ]
 };
+
+// ---------------------------------------------------------------- Proposition de départ des écrans (lot 4)
+
+export interface SeedScreens {
+  templates: { key: string; name: string; kind: "page" | "list" | "sheet" | "frame" | "dashboard" | "form"; description: string }[];
+  screens: { key: string; name: string; parent: string | null; template: string; module: string | null; objects: string[]; note: string }[];
+}
+
+/** `module` et `objects` désignent les modules et objets métier par leur NOM (reliés à l'existant au chargement). */
+export const SEED_SCREENS: SeedScreens = {
+  templates: [
+    { key: "page", name: "Page d'accès", kind: "page", description: "Écran simple et centré : connexion, message d'accueil." },
+    { key: "list", name: "Liste groupée", kind: "list", description: "Liste avec groupes dépliables (ex. par année, puis par statut), recherche et filtres." },
+    { key: "sheet", name: "Fiche", kind: "sheet", description: "Détail d'un élément : en-tête, sections, commentaires, historique." },
+    { key: "frame", name: "Cadre de mission", kind: "frame", description: "En-tête de la mission et onglets ; chaque onglet affiche un écran enfant." },
+    { key: "dash", name: "Tableau de bord", kind: "dashboard", description: "Indicateurs, graphiques et listes de synthèse." },
+    { key: "form", name: "Formulaire", kind: "form", description: "Saisie ou paramétrage en champs regroupés." }
+  ],
+  screens: [
+    { key: "login", name: "Connexion", parent: null, template: "page", module: null, objects: [], note: "Connexion une seule fois par poste." },
+    { key: "missions", name: "Missions", parent: "login", template: "list", module: "Pilotage des audits", objects: ["Plan annuel", "Mission"], note: "Groupes : par année du plan annuel (année en cours dépliée, les autres repliées), puis À réaliser / En cours / Terminées." },
+    { key: "mission", name: "Mission", parent: "missions", template: "frame", module: null, objects: ["Mission", "Entité auditée"], note: "Onglets dans l'ordre du cycle d'audit ; l'en-tête rappelle l'entité auditée, l'équipe et les dates." },
+    { key: "prep", name: "Préparation", parent: "mission", template: "sheet", module: "Préparation des missions", objects: ["Mission", "Entité auditée"], note: "" },
+    { key: "prog", name: "Programme de travail", parent: "mission", template: "list", module: "Programmes de travail", objects: ["Programme de travail", "Risque"], note: "" },
+    { key: "tests", name: "Tests", parent: "mission", template: "list", module: "Réalisation des tests", objects: ["Test"], note: "Groupés par contrôle du programme." },
+    { key: "constats", name: "Constats et recommandations", parent: "mission", template: "list", module: "Constats et recommandations", objects: ["Constat", "Recommandation"], note: "" },
+    { key: "rapport", name: "Rapport", parent: "mission", template: "sheet", module: "Rapports", objects: ["Rapport", "Constat", "Recommandation"], note: "" },
+    { key: "suivi", name: "Suivi", parent: "mission", template: "list", module: "Suivi des recommandations", objects: ["Recommandation", "Plan d'action"], note: "" },
+    { key: "dashboard", name: "Tableau de bord", parent: "login", template: "dash", module: "Reporting", objects: ["Plan annuel", "Recommandation", "Plan d'action"], note: "Pour le comité d'audit." },
+    { key: "settings", name: "Paramètres", parent: "login", template: "form", module: "Administration", objects: ["Entité auditée"], note: "" }
+  ]
+};

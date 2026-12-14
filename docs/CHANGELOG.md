@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 0.5.0 — Lot 4 : écrans et navigation — en recette
+- « Charger l'exemple de navigation » : 6 gabarits et l'arborescence de la maquette, reliés aux modules et
+  objets métier existants par leur nom.
+- Arborescence des écrans ; fiche d'un écran (nom, gabarit, parent sans cycle, module, objets affichés, note,
+  ordre parmi les voisins, sous-écrans, suppression protégée) ; aperçu schématique du gabarit, onglets générés
+  à partir des sous-écrans.
+- Catalogue des gabarits : type de mise en page, description, écrans qui l'utilisent, suppression protégée.
+- Intégrité : un module ou un objet métier affiché par des écrans ne peut plus être supprimé ; la fusion de
+  modules reporte aussi les écrans.
+- +2 tests (57 au total).
+
 ## 0.4.0 — Lot 3 : structure du futur logiciel — en recette
 - « Charger la proposition de départ » : 3 étapes, 9 modules, 11 étapes d'audit, 10 objets métier, en un lot.
 - Paramètres : modules (nom, abréviation, couleur, étape, ordre, fusion, suppression protégée), étapes de la
