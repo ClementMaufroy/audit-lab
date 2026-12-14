@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { useAppData } from "../../app/data";
 import { useSession } from "../../app/session";
 import { useAction } from "../../app/useAction";
-import { updateIdea } from "../../data/ideas";
-import { updateItem } from "../../data/structure";
+import { changeIdeaList } from "../../data/ideas";
+import { setObjectReader } from "../../data/structure";
 import { undeclaredReads } from "../../domain/moduleFlows";
 import type { Idea } from "../../domain/schemas";
 import { Card, ErrorText, fieldClass } from "../../ui/primitives";
@@ -33,7 +33,7 @@ export function ConcernedData({ idea }: { idea: Idea }) {
               <span className="flex-1 font-semibold">{o.name}</span>
               <button
                 aria-label={`Retirer la donnée ${o.name}`}
-                onClick={() => void run(() => updateIdea(actor, idea, { objectIds: idea.objectIds.filter((x) => x !== o.id) }))}
+                onClick={() => void run(() => changeIdeaList(actor, idea, "objectIds", o.id, false))}
                 className="rounded p-1 text-muted hover:text-ink"
               >
                 <X size={13} aria-hidden="true" />
@@ -47,7 +47,7 @@ export function ConcernedData({ idea }: { idea: Idea }) {
                   Le module « {mod.name} » n'est pas encore déclaré comme lecteur de cette donnée.
                 </span>
                 <button
-                  onClick={() => void run(() => updateItem(actor, "businessObjects", o, { userModuleIds: [...o.userModuleIds, mod.id] }))}
+                  onClick={() => void run(() => setObjectReader(actor, o, mod.id, true))}
                   className="self-start font-semibold text-link"
                 >
                   Déclarer ce lien
@@ -62,7 +62,7 @@ export function ConcernedData({ idea }: { idea: Idea }) {
         <select
           aria-label="Ajouter une donnée concernée"
           value=""
-          onChange={(e) => e.target.value && void run(() => updateIdea(actor, idea, { objectIds: [...idea.objectIds, e.target.value] }))}
+          onChange={(e) => e.target.value && void run(() => changeIdeaList(actor, idea, "objectIds", e.target.value, true))}
           className={`${fieldClass} h-9 border-dashed text-[13px]`}
         >
           <option value="">+ Ajouter une donnée…</option>

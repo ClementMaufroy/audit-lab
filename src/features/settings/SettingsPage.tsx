@@ -4,7 +4,7 @@ import { useAppData } from "../../app/data";
 import { useSession } from "../../app/session";
 import { useAction } from "../../app/useAction";
 import {
-  applyModuleMerge, applyTagMerge, createItem, deleteItem, loadSeedStructure, updateItem, writeOrders
+  applyModuleMerge, applyTagMerge, createItem, deleteItem, loadSeedStructure, setObjectReader, updateItem, writeOrders
 } from "../../data/structure";
 import {
   canDeleteAuditStep, canDeleteBand, canDeleteModule, canDeleteObject, planModuleMerge, tagCounts
@@ -17,8 +17,8 @@ import { StatusBadge } from "../../ui/badges";
 import { Button, Card, ErrorText, IconButton, InlineInput, PageHeader, fieldClass } from "../../ui/primitives";
 
 export function SettingsPage() {
-  const { modules, bands } = useAppData();
-  const empty = modules.length === 0 && bands.length === 0;
+  const { ready, modules, bands } = useAppData();
+  const empty = ready && modules.length === 0 && bands.length === 0;
   return (
     <div className="al-fade flex flex-col gap-4">
       <PageHeader
@@ -330,7 +330,7 @@ function ObjectsSection() {
                   <button
                     key={m.id}
                     aria-pressed={on}
-                    onClick={() => void run(() => updateItem(actor, "businessObjects", o, { userModuleIds: on ? o.userModuleIds.filter((u) => u !== m.id) : [...o.userModuleIds, m.id] }))}
+                    onClick={() => void run(() => setObjectReader(actor, o, m.id, !on))}
                     className="h-7 rounded-full px-2.5 text-xs font-semibold"
                     style={on ? { background: m.color, color: "#fff", border: `1px solid ${m.color}` } : { border: "1px dashed var(--al-line)", color: "var(--al-muted)" }}
                   >

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { useAppData } from "../../app/data";
 import { useSession } from "../../app/session";
 import { useAction } from "../../app/useAction";
-import { updateIdea } from "../../data/ideas";
+import { changeIdeaList, updateIdea } from "../../data/ideas";
 import { addTag, validateDecision, validateLink } from "../../domain/ideas";
 import { IDEA_STATUSES, PRIORITIES, type Idea, type IdeaStatus, type Priority } from "../../domain/schemas";
 import { IDEA_STATUS_LABELS, PRIORITY_LABELS, canChangeIdeaStatusManually } from "../../domain/workflows";
@@ -148,7 +148,8 @@ function TagsEditor({ idea }: { idea: Idea }) {
     e.preventDefault();
     const r = addTag(idea.tags, draft);
     if (!r.ok) return setError(r.reason);
-    void run(() => updateIdea({ uid }, idea, { tags: r.value })).then((ok) => ok && setDraft(""));
+    const tag = r.value[r.value.length - 1] as string;
+    void run(() => changeIdeaList({ uid }, idea, "tags", tag, true)).then((ok) => ok && setDraft(""));
   };
 
   return (
@@ -160,7 +161,7 @@ function TagsEditor({ idea }: { idea: Idea }) {
             #{t}
             <button
               aria-label={`Retirer le mot-clé ${t}`}
-              onClick={() => void run(() => updateIdea({ uid }, idea, { tags: idea.tags.filter((x) => x !== t) }))}
+              onClick={() => void run(() => changeIdeaList({ uid }, idea, "tags", t, false))}
               className="rounded-full p-0.5 text-muted hover:text-ink"
             >
               <X size={12} aria-hidden="true" />
@@ -196,7 +197,7 @@ export function LinksEditor({ idea }: { idea: Idea }) {
     e.preventDefault();
     const v = validateLink(label, url);
     if (!v.ok) return setError(v.reason);
-    if (await run(() => updateIdea({ uid }, idea, { links: [...idea.links, v.value] }))) {
+    if (await run(() => changeIdeaList({ uid }, idea, "links", v.value, true))) {
       setLabel("");
       setUrl("");
       setOpen(false);
@@ -212,7 +213,7 @@ export function LinksEditor({ idea }: { idea: Idea }) {
           <a href={l.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate font-medium text-link">{l.label}</a>
           <button
             aria-label={`Retirer le lien ${l.label}`}
-            onClick={() => void run(() => updateIdea({ uid }, idea, { links: idea.links.filter((_, j) => j !== k) }))}
+            onClick={() => void run(() => changeIdeaList({ uid }, idea, "links", l, false))}
             className="rounded p-1 text-muted hover:text-ink"
           >
             <X size={13} aria-hidden="true" />

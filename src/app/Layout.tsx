@@ -5,6 +5,8 @@ import {
 import type { ReactNode } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { signOutUser } from "../data/auth";
+import { useAppData } from "./data";
+import { useOnline } from "./useOnline";
 import { Avatar } from "../ui/primitives";
 import { useSession } from "./session";
 import { useTheme } from "./theme";
@@ -29,6 +31,8 @@ export function Layout() {
   const { member } = useSession();
   const { theme, toggle } = useTheme();
   const navigate = useNavigate();
+  const online = useOnline();
+  const { loadError } = useAppData();
 
   return (
     <div className="flex min-h-screen flex-wrap bg-bg text-ink">
@@ -95,6 +99,18 @@ export function Layout() {
 
       <main className="min-w-0 flex-[999_1_560px] px-[clamp(16px,3vw,40px)] pt-7 pb-14">
         <div className="mx-auto max-w-[1240px]">
+          {!online && (
+            <p role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-[13px] dark:border-amber-800 dark:bg-amber-950/40">
+              <strong>Hors connexion.</strong> Vos modifications sont gardées sur ce poste et seront envoyées dès le retour du réseau.
+              Les actions qui demandent une vérification sur le serveur (création d'idée, initialisations) attendent la connexion.
+            </p>
+          )}
+          {loadError && (
+            <p role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-[13px] text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
+              <strong>La base n'a pas pu être lue entièrement.</strong> Par sécurité, évitez toute modification et rechargez la page.
+              Si le problème persiste, vérifiez que les règles de sécurité Firestore sont bien publiées.
+            </p>
+          )}
           <Outlet />
         </div>
       </main>

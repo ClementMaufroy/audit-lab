@@ -2,7 +2,8 @@
  * Référentiels de structure (lot 3) : étapes de cartographie, modules, étapes d'audit, objets métier.
  * Les vérifications d'intégrité sont faites par src/domain/integrity.ts AVANT d'appeler ces fonctions.
  */
-import { collection, deleteDoc, doc, writeBatch } from "firebase/firestore";
+import { arrayRemove, arrayUnion, collection, deleteDoc, doc, getDocsFromServer, limit, query, updateDoc, writeBatch } from "firebase/firestore";
+import { UserFacingError } from "./errors";
 import type { ModuleMergePlan } from "../domain/integrity";
 import { mergeTag } from "../domain/integrity";
 import { normalizeObjectLinks } from "../domain/moduleFlows";
@@ -14,12 +15,12 @@ import { SEED_SCREENS, SEED_STRUCTURE } from "../domain/structure";
 import { firebase } from "./firebase";
 import { COLLECTIONS, createDocument, subscribeCollection, updateDocument, type Actor, type CollectionName } from "./store";
 
-export const subscribeBands = (cb: (x: MapBand[]) => void) => subscribeCollection(COLLECTIONS.mapBands, mapBandSchema, cb);
-export const subscribeModules = (cb: (x: Module[]) => void) => subscribeCollection(COLLECTIONS.modules, moduleSchema, cb);
-export const subscribeAuditSteps = (cb: (x: AuditStep[]) => void) => subscribeCollection(COLLECTIONS.auditSteps, auditStepSchema, cb);
-export const subscribeObjects = (cb: (x: BusinessObject[]) => void) => subscribeCollection(COLLECTIONS.businessObjects, businessObjectSchema, cb);
-export const subscribeTemplates = (cb: (x: Template[]) => void) => subscribeCollection(COLLECTIONS.templates, templateSchema, cb);
-export const subscribeScreens = (cb: (x: Screen[]) => void) => subscribeCollection(COLLECTIONS.screens, screenSchema, cb);
+export const subscribeBands = (cb: (x: MapBand[]) => void, onError?: (e: Error) => void) => subscribeCollection(COLLECTIONS.mapBands, mapBandSchema, cb, onError);
+export const subscribeModules = (cb: (x: Module[]) => void, onError?: (e: Error) => void) => subscribeCollection(COLLECTIONS.modules, moduleSchema, cb, onError);
+export const subscribeAuditSteps = (cb: (x: AuditStep[]) => void, onError?: (e: Error) => void) => subscribeCollection(COLLECTIONS.auditSteps, auditStepSchema, cb, onError);
+export const subscribeObjects = (cb: (x: BusinessObject[]) => void, onError?: (e: Error) => void) => subscribeCollection(COLLECTIONS.businessObjects, businessObjectSchema, cb, onError);
+export const subscribeTemplates = (cb: (x: Template[]) => void, onError?: (e: Error) => void) => subscribeCollection(COLLECTIONS.templates, templateSchema, cb, onError);
+export const subscribeScreens = (cb: (x: Screen[]) => void, onError?: (e: Error) => void) => subscribeCollection(COLLECTIONS.screens, screenSchema, cb, onError);
 
 type StructureCollection = "mapBands" | "modules" | "auditSteps" | "businessObjects" | "templates" | "screens";
 
@@ -90,8 +91,34 @@ export async function applyTagMerge(actor: Actor, ideas: Idea[], from: string, i
   await batch.commit();
 }
 
-/** Crée en une fois la proposition de départ (structure vide uniquement). */
+/**
+ * Garde-fou : vérifie AUPRÈS DU SERVEUR (pas du cache local) qu'une collection est vide.
+ * Empêche une initialisation lancée avant le chargement complet des données.
+ */
+async function assertEmptyOnServer(col: CollectionName, what: string): Promise<void> {
+  let snap;
+  try {
+    snap = await getDocsFromServer(query(collection(firebase().db, col), limit(1)));
+  } catch {
+    throw new UserFacingError("Impossible de vérifier l'état de la base (connexion ?). Rien n'a été modifié.");
+  }
+  if (!snap.empty) throw new UserFacingError(`${what} existe déjà dans la base : rien n'a été ajouté. Rechargez la page.`);
+}
+
+/** Ajoute ou retire un module lecteur d'un objet métier, sans réécrire la liste (sûr à plusieurs). */
+export async function setObjectReader(actor: Actor, object: BusinessObject, moduleId: string, reads: boolean): Promise<void> {
+  if (reads && moduleId === object.sourceModuleId) return;
+  await updateDoc(doc(firebase().db, COLLECTIONS.businessObjects, object.id), {
+    userModuleIds: reads ? arrayUnion(moduleId) : arrayRemove(moduleId),
+    updatedAt: Date.now(),
+    updatedBy: actor.uid
+  });
+}
+
+/** Crée en une fois la proposition de départ (structure vide uniquement, vérifiée sur le serveur). */
 export async function loadSeedStructure(actor: Actor): Promise<void> {
+  await assertEmptyOnServer(COLLECTIONS.modules, "Une structure");
+  await assertEmptyOnServer(COLLECTIONS.mapBands, "Une structure");
   const { db } = firebase();
   const at = Date.now();
   const batch = writeBatch(db);
@@ -132,6 +159,8 @@ export async function loadSeedStructure(actor: Actor): Promise<void> {
  * Modules et objets métier sont retrouvés par leur nom ; absents, le lien est laissé vide.
  */
 export async function loadSeedScreens(actor: Actor, modules: Module[], objects: BusinessObject[]): Promise<void> {
+  await assertEmptyOnServer(COLLECTIONS.templates, "Des gabarits");
+  await assertEmptyOnServer(COLLECTIONS.screens, "Des écrans");
   const { db } = firebase();
   const at = Date.now();
   const batch = writeBatch(db);

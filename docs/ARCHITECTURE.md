@@ -36,6 +36,17 @@ Hypothèse à réexaminer au-delà de quelques milliers d'éléments.
   `src/domain/integrity.ts`, puis appliquées en une transaction.
 - Corbeille (`deletedAt`) pour idées et commentaires ; aucune suppression définitive depuis l'application.
 
+## Protection contre les pertes et les écrasements
+- Aucune écriture « de toute la base » : chaque action touche un seul document, et seulement les champs modifiés.
+  Pas de sauvegarde automatique de l'état de l'écran.
+- `ready` (src/app/data.tsx) n'est vrai que lorsque toutes les collections sont chargées ; aucune initialisation
+  n'est proposée avant, et chaque initialisation vérifie **sur le serveur** que la collection est vide.
+- Rubriques modifiées à plusieurs : contrôle optimiste (`src/domain/concurrency.ts`) ; la seconde personne est avertie
+  et choisit sa version ou celle du collègue.
+- Listes (mots-clés, liens, données concernées, lecteurs d'un objet) : ajouts et retraits atomiques (`arrayUnion` /
+  `arrayRemove`), jamais de réécriture de la liste entière.
+- Hors connexion : bandeau d'avertissement ; les modifications partent au retour du réseau (cache Firestore).
+
 ## Sécurité
 - Connexion par e-mail et mot de passe, mémorisée sur le poste (D2, révisée). Les comptes sont créés par
   l'équipe dans la console Firebase (Authentication → Utilisateurs) ; « Mot de passe oublié » envoie un e-mail.

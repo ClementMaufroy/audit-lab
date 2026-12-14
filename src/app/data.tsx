@@ -1,5 +1,7 @@
 /**
  * Données partagées par tous les espaces, chargées une fois et tenues à jour en temps réel.
+ * `ready` ne devient vrai que lorsque TOUTES les collections ont été reçues : aucune action
+ * d'initialisation ne doit être proposée avant (garde-fou contre les doublons et écrasements).
  */
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { subscribeIdeas } from "../data/ideas";
@@ -10,6 +12,7 @@ import { byOrder } from "../domain/structure";
 
 interface AppData {
   ready: boolean;
+  loadError: boolean;
   ideas: Idea[];
   members: Member[];
   bands: MapBand[];
@@ -25,8 +28,11 @@ interface AppData {
 
 const DataContext = createContext<AppData | null>(null);
 
+type Key = "ideas" | "members" | "bands" | "modules" | "auditSteps" | "objects" | "templates" | "screens";
+const KEYS: Key[] = ["ideas", "members", "bands", "modules", "auditSteps", "objects", "templates", "screens"];
+
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [ideas, setIdeas] = useState<Idea[] | null>(null);
+  const [ideas, setIdeas] = useState<Idea[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [bands, setBands] = useState<MapBand[]>([]);
   const [modules, setModules] = useState<Module[]>([]);
@@ -34,17 +40,24 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [objects, setObjects] = useState<BusinessObject[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [screens, setScreens] = useState<Screen[]>([]);
+  const [loaded, setLoaded] = useState<Partial<Record<Key, true>>>({});
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
+    const mark = <T,>(key: Key, set: (x: T) => void) => (x: T) => {
+      set(x);
+      setLoaded((l) => (l[key] ? l : { ...l, [key]: true }));
+    };
+    const fail = () => setLoadError(true);
     const stops = [
-      subscribeIdeas(setIdeas),
-      subscribeMembers(setMembers),
-      subscribeBands(setBands),
-      subscribeModules(setModules),
-      subscribeAuditSteps(setAuditSteps),
-      subscribeObjects(setObjects),
-      subscribeTemplates(setTemplates),
-      subscribeScreens(setScreens)
+      subscribeIdeas(mark("ideas", setIdeas), fail),
+      subscribeMembers(mark("members", setMembers), fail),
+      subscribeBands(mark("bands", setBands), fail),
+      subscribeModules(mark("modules", setModules), fail),
+      subscribeAuditSteps(mark("auditSteps", setAuditSteps), fail),
+      subscribeObjects(mark("objects", setObjects), fail),
+      subscribeTemplates(mark("templates", setTemplates), fail),
+      subscribeScreens(mark("screens", setScreens), fail)
     ];
     return () => stops.forEach((stop) => stop());
   }, []);
@@ -57,8 +70,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const modules_ = new Map(sortedModules.map((m) => [m.id, m]));
     const objects_ = new Map(liveObjects.map((o) => [o.id, o]));
     return {
-      ready: ideas !== null,
-      ideas: ideas ?? [],
+      ready: !loadError && KEYS.every((k) => loaded[k]),
+      loadError,
+      ideas,
       members,
       bands: byOrder(live(bands)),
       modules: sortedModules,
@@ -70,7 +84,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       moduleById: (id) => (id ? modules_.get(id) : undefined),
       objectById: (id) => objects_.get(id)
     };
-  }, [ideas, members, bands, modules, auditSteps, objects, templates, screens]);
+  }, [ideas, members, bands, modules, auditSteps, objects, templates, screens, loaded, loadError]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

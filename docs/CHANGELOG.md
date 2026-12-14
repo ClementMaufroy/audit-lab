@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 0.6.1 — Robustesse (lot 5 bis) — en recette
+- Les boutons d'initialisation n'apparaissent qu'une fois toutes les données chargées, et chaque initialisation
+  vérifie sur le serveur que rien n'existe déjà.
+- Avertissement quand un collègue a modifié une rubrique pendant votre saisie (garder sa version ou la vôtre).
+- Ajouts et retraits simultanés dans les listes conservés pour tous.
+- Bandeaux « hors connexion » et « base non lue entièrement ».
+- +3 tests (73 au total).
+
 ## 0.6.0 — Lot 5 : accueil et sécurité des données — en recette (MVP complet)
 - Tableau de bord complet et fil d'activité en direct.
 - Export pour Claude (Markdown) avec options, aperçu, copie et téléchargement.

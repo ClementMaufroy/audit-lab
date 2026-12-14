@@ -43,7 +43,7 @@ export function subscribeCollection<S extends z.ZodType>(
   name: CollectionName,
   schema: S,
   onData: (items: z.infer<S>[]) => void,
-  onError: (e: Error) => void = (e) => console.error(`[data] ${name}`, e)
+  onError?: (e: Error) => void
 ): () => void {
   const { db } = firebase();
   return onSnapshot(
@@ -57,7 +57,10 @@ export function subscribeCollection<S extends z.ZodType>(
       }
       onData(items);
     },
-    onError
+    (e) => {
+      console.error(`[data] ${name}`, e);
+      onError?.(e);
+    }
   );
 }
 

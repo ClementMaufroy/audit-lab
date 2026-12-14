@@ -2,7 +2,7 @@
  * Accès aux idées, à leurs commentaires et à leur historique (lot 1).
  */
 import {
-  collection, deleteField, doc, increment, onSnapshot, orderBy, query, runTransaction, updateDoc, where, writeBatch
+  arrayRemove, arrayUnion, collection, deleteField, doc, increment, onSnapshot, orderBy, query, runTransaction, updateDoc, where, writeBatch
 } from "firebase/firestore";
 import { formatIdeaRef } from "../domain/ideas";
 import {
@@ -12,8 +12,8 @@ import {
 import { firebase } from "./firebase";
 import { COLLECTIONS, restoreDocument, subscribeCollection, trashDocument, updateDocument, type Actor } from "./store";
 
-export function subscribeIdeas(cb: (ideas: Idea[]) => void): () => void {
-  return subscribeCollection(COLLECTIONS.ideas, ideaSchema, cb);
+export function subscribeIdeas(cb: (ideas: Idea[]) => void, onError?: (e: Error) => void): () => void {
+  return subscribeCollection(COLLECTIONS.ideas, ideaSchema, cb, onError);
 }
 
 /**
@@ -121,5 +121,26 @@ export async function deleteComment(actor: Actor, idea: Idea, comment: Comment):
   batch.update(doc(db, COLLECTIONS.ideas, idea.id), {
     commentCount: increment(idea.commentCount > 0 ? -1 : 0), updatedAt: at, updatedBy: actor.uid
   });
+  await batch.commit();
+}
+
+// ---------------------------------------------------------------- Listes : ajouts et retraits sûrs à plusieurs
+
+type ListField = "tags" | "links" | "objectIds";
+
+/**
+ * Ajoute ou retire UN élément d'une liste de l'idée sans réécrire la liste entière :
+ * deux ajouts simultanés par deux personnes sont ainsi tous les deux conservés.
+ */
+export async function changeIdeaList(actor: Actor, idea: Idea, field: ListField, value: Idea[ListField][number], add: boolean): Promise<void> {
+  const { db } = firebase();
+  const at = Date.now();
+  const ref = doc(db, COLLECTIONS.ideas, idea.id);
+  const before = idea[field] as unknown[];
+  const same = (x: unknown) => JSON.stringify(x) === JSON.stringify(value);
+  const after = add ? (before.some(same) ? before : [...before, value]) : before.filter((x) => !same(x));
+  const batch = writeBatch(db);
+  batch.update(ref, { [field]: add ? arrayUnion(value) : arrayRemove(value), updatedAt: at, updatedBy: actor.uid });
+  batch.set(doc(collection(ref, "history")), { at, by: actor.uid, action: "modification", changes: [{ field, before, after }] });
   await batch.commit();
 }

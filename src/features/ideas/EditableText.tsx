@@ -1,6 +1,7 @@
 import { Pencil } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useAction } from "../../app/useAction";
+import { detectEditConflict } from "../../domain/concurrency";
 import { Button, ErrorText, fieldClass } from "../../ui/primitives";
 
 /**
@@ -28,17 +29,32 @@ export function EditableText({
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
+  const [base, setBase] = useState(value); // valeur au début de la saisie
+  const [conflict, setConflict] = useState(false);
   const { busy, error, setError, run } = useAction();
 
   const start = () => {
     setDraft(value);
+    setBase(value);
+    setConflict(false);
     setError(null);
     setEditing(true);
   };
+  const close = () => {
+    setConflict(false);
+    setEditing(false);
+  };
+  const write = async () => {
+    if (await run(() => onSave(draft.trim()))) close();
+  };
   const save = async () => {
     if (required && !draft.trim()) return setError("Ce champ ne peut pas être vide.");
-    if (draft.trim() === value.trim()) return setEditing(false);
-    if (await run(() => onSave(draft.trim()))) setEditing(false);
+    // Un collègue a-t-il enregistré cette rubrique pendant la saisie ?
+    const verdict = detectEditConflict(base, value, draft);
+    if (verdict === "identical") return close();
+    if (verdict === "conflict") return setConflict(true);
+    if (draft.trim() === value.trim()) return close();
+    await write();
   };
 
   if (editing) {
@@ -57,12 +73,26 @@ export function EditableText({
           <input {...common} onKeyDown={(e) => e.key === "Enter" && void save()} className={`${fieldClass} h-11 text-lg font-semibold`} />
         )}
         {error && <ErrorText>{error}</ErrorText>}
-        <div className="flex gap-2">
-          <Button variant="primary" className="h-9" onClick={() => void save()} disabled={busy}>
-            {busy ? "Enregistrement…" : "Enregistrer"}
-          </Button>
-          <Button className="h-9" onClick={() => setEditing(false)} disabled={busy}>Annuler</Button>
-        </div>
+        {conflict ? (
+          <div role="alert" className="flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-[13px] dark:border-amber-800 dark:bg-amber-950/40">
+            <strong>Un collègue a modifié cette rubrique pendant votre saisie.</strong>
+            <span className="text-muted">Sa version :</span>
+            <p className="m-0 max-h-40 overflow-auto rounded-lg bg-surface p-2.5 whitespace-pre-line">{value || "(vide)"}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" className="h-9" onClick={() => void write()} disabled={busy}>Garder ma version</Button>
+              <Button className="h-9" onClick={close} disabled={busy}>Reprendre sa version</Button>
+              <Button variant="ghost" className="h-9" onClick={() => { setBase(value); setConflict(false); }}>Continuer à modifier</Button>
+            </div>
+            <span className="text-xs text-muted">Quel que soit votre choix, l'autre version reste consultable dans l'historique.</span>
+          </div>
+        ) : (
+          <div className="flex gap-2">
+            <Button variant="primary" className="h-9" onClick={() => void save()} disabled={busy}>
+              {busy ? "Enregistrement…" : "Enregistrer"}
+            </Button>
+            <Button className="h-9" onClick={close} disabled={busy}>Annuler</Button>
+          </div>
+        )}
       </div>
     );
   }

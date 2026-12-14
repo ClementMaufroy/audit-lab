@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { isUserFacing } from "../data/errors";
 
 /** Lance une écriture et expose son état (en cours / erreur) pour l'afficher à l'écran. */
 export function useAction() {
@@ -12,7 +13,7 @@ export function useAction() {
       return true;
     } catch (e) {
       console.error(e);
-      setError("L'enregistrement n'a pas abouti. Vérifiez votre connexion et réessayez.");
+      setError(isUserFacing(e) ? e.message : "L'enregistrement n'a pas abouti. Vérifiez votre connexion et réessayez.");
       return false;
     } finally {
       setBusy(false);
