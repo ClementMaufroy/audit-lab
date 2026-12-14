@@ -238,29 +238,36 @@ function AuditStepsSection() {
   };
 
   return (
-    <Section title="Étapes du processus d'audit" intro="Votre découpage du cycle d'audit, pour classer les idées. Renommer met à jour toutes les fiches.">
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">
-        {auditSteps.map((s) => {
-          const n = ideas.filter((i) => i.deletedAt === null && i.auditStepId === s.id).length;
+    <Section title="Étapes du processus d'audit" intro="Votre découpage du cycle d'audit, dans l'ordre, pour classer les idées et les fonctionnalités. Renommer met à jour toutes les fiches ; les flèches changent l'ordre.">
+      <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
+        {auditSteps.map((s, k) => {
+          const nIdeas = ideas.filter((i) => i.deletedAt === null && i.auditStepId === s.id).length;
+          const nFeatures = features.filter((f) => f.deletedAt === null && f.auditStepId === s.id).length;
+          const move = (dir: -1 | 1) => {
+            const o = moveInOrder(auditSteps, s.id, dir);
+            if (o) void run(() => writeOrders(actor, "auditSteps", o));
+          };
           return (
-            <div key={s.id} className="flex items-center gap-1.5 rounded-[10px] bg-surface-2 p-1.5">
+            <li key={s.id} className="flex items-center gap-1.5 rounded-[10px] bg-surface-2 p-1.5">
+              <span className="w-6 shrink-0 text-center text-xs font-semibold text-muted" aria-hidden="true">{k + 1}</span>
               <InlineInput label="Nom de l'étape d'audit" value={s.name} maxLength={80} onCommit={(v) => void run(() => updateItem(actor, "auditSteps", s, { name: v }))} className="h-8 min-w-0 flex-1 text-[13px]" />
-              <span className="min-w-5 text-center text-xs text-muted" title="Idées classées dans cette étape">{n}</span>
-              <button
-                aria-label={`Supprimer l'étape ${s.name}`}
+              <span className="shrink-0 px-1 text-xs text-muted">{nIdeas} idée(s) · {nFeatures} fonct.</span>
+              <IconButton label={`Monter l'étape ${s.name}`} disabled={busy || k === 0} onClick={() => move(-1)}><ChevronUp size={15} aria-hidden="true" /></IconButton>
+              <IconButton label={`Descendre l'étape ${s.name}`} disabled={busy || k === auditSteps.length - 1} onClick={() => move(1)}><ChevronDown size={15} aria-hidden="true" /></IconButton>
+              <IconButton
+                label={`Supprimer l'étape ${s.name}`}
                 onClick={() => {
                   const v = canDeleteAuditStep(s.id, world);
                   if (!v.ok) return setError(v.reason);
                   void run(() => deleteItem("auditSteps", s.id));
                 }}
-                className="rounded p-1.5 text-muted hover:text-ink"
               >
                 <Trash2 size={13} aria-hidden="true" />
-              </button>
-            </div>
+              </IconButton>
+            </li>
           );
         })}
-      </div>
+      </ol>
       <form onSubmit={add} className="flex flex-wrap gap-2">
         <input aria-label="Nouvelle étape d'audit" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Ajouter une étape (ex. : Contradictoire)…" className={`${fieldClass} h-9 flex-[1_1_220px] border-dashed`} />
         <Button type="submit" variant="primary" className="h-9" disabled={busy || !name.trim()}>Ajouter</Button>

@@ -80,3 +80,9 @@ vérifier que les lignes de modules ont toutes la même disposition.
    un clic sur un nombre ouvre la liste filtrée.
 4. Paramètres : la suppression de cette étape est refusée.
 5. Exports : l'étape figure dans l'export pour Claude.
+
+## Évolution : ordre des étapes d'audit (14/12/2026)
+Demande de Clément : pouvoir reclasser les étapes. Impact : écran Paramètres seulement ; règle `moveInOrder`
+déjà testée, écriture par lot `writeOrders` (déjà utilisée pour modules et étapes de cartographie) ; aucun
+changement de données ni de règles de sécurité. Recette : monter/descendre une étape, vérifier l'ordre dans
+une fiche de fonctionnalité et dans le tableau de couverture du Suivi.

@@ -81,6 +81,10 @@ describe("les écrans s'affichent sans erreur", () => {
   it("paramètres", async () => {
     await show("/parametres", "/parametres", () => import("../../src/features/settings/SettingsPage"), "SettingsPage");
     expect(screen.getByText("Objets métier (données du futur logiciel)")).toBeTruthy();
+    const first = auditSteps[0]!.name, last = auditSteps[auditSteps.length - 1]!.name;
+    expect((screen.getByRole("button", { name: `Monter l'étape ${first}` }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: `Descendre l'étape ${first}` }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: `Descendre l'étape ${last}` }) as HTMLButtonElement).disabled).toBe(true);
   });
   it("paramètres : refus de suppression visible, confirmation avant de supprimer une donnée", async () => {
     const scroll = vi.fn();

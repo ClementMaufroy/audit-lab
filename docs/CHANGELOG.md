@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.1.1 — Ordre des étapes du processus d'audit
+- Paramètres : les étapes d'audit s'affichent en liste numérotée et se réordonnent avec les flèches
+  (l'ordre est repris partout : fiches, filtres, tableau de couverture, exports).
+- Chaque étape indique ses idées et ses fonctionnalités.
+
 ## 1.1.0 — Étapes du processus d'audit sur les fonctionnalités (D21)
 - Fiche de fonctionnalité : choix de l'étape du processus d'audit servie (facultatif).
 - Filtres par étape d'audit dans Fonctionnalités et sur le mur d'idées (dans l'adresse, partageable).
