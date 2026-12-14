@@ -1,0 +1,105 @@
+rules_version = '2';
+
+// Règles de sécurité d'Audit Lab — voir docs/ARCHITECTURE.md § Sécurité.
+// Principe : tout est refusé, sauf ce qui est explicitement permis aux membres actifs.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isMember() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.active == true;
+    }
+    function data() {
+      return request.resource.data;
+    }
+    // Champs communs à la création : l'auteur est la personne connectée.
+    function validCreate() {
+      return data().createdBy == request.auth.uid
+        && data().updatedBy == request.auth.uid
+        && data().createdAt is int
+        && data().updatedAt is int
+        && data().deletedAt == null
+        && data().schemaVersion == 1;
+    }
+    // À la modification : on ne réécrit ni l'auteur ni la date de création.
+    function validUpdate() {
+      return data().updatedBy == request.auth.uid
+        && data().createdBy == resource.data.createdBy
+        && data().createdAt == resource.data.createdAt
+        && data().updatedAt is int;
+    }
+    function shortText(field, max) {
+      return data()[field] is string && data()[field].size() > 0 && data()[field].size() <= max;
+    }
+
+    // Membres : gérés uniquement depuis la console Firebase.
+    match /members/{uid} {
+      allow read: if isMember();
+      allow write: if false;
+    }
+
+    // Idées : jamais supprimées (corbeille via deletedAt), référence non modifiable.
+    match /ideas/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && validCreate() && shortText('title', 200)
+        && data().ref is string && data().ref.matches('^IDEE-[0-9]{4,}$');
+      allow update: if isMember() && validUpdate() && shortText('title', 200)
+        && data().ref == resource.data.ref;
+      allow delete: if false;
+    }
+
+    // Référentiels de structure : suppression permise (l'intégrité est vérifiée par
+    // la couche métier avant toute suppression, voir src/domain/integrity.ts).
+    match /{col}/{id} {
+      allow read: if isMember()
+        && col in ['modules', 'mapBands', 'auditSteps', 'businessObjects', 'templates', 'screens'];
+      allow create: if isMember()
+        && col in ['modules', 'mapBands', 'auditSteps', 'businessObjects', 'templates', 'screens']
+        && validCreate() && shortText('name', 80);
+      allow update: if isMember()
+        && col in ['modules', 'mapBands', 'auditSteps', 'businessObjects', 'templates', 'screens']
+        && validUpdate() && shortText('name', 80);
+      allow delete: if isMember()
+        && col in ['modules', 'mapBands', 'auditSteps', 'businessObjects', 'templates', 'screens'];
+    }
+
+    // Historique : ajout seulement, jamais modifié ni supprimé.
+    match /{col}/{id}/history/{hid} {
+      allow read: if isMember();
+      allow create: if isMember() && data().by == request.auth.uid && data().at is int;
+      allow update, delete: if false;
+    }
+
+    // Commentaires : chacun ne modifie que les siens ; jamais supprimés (corbeille).
+    match /comments/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && data().authorId == request.auth.uid
+        && shortText('body', 5000) && data().deletedAt == null;
+      allow update: if isMember() && resource.data.authorId == request.auth.uid
+        && data().authorId == resource.data.authorId
+        && data().entityId == resource.data.entityId
+        && data().entityType == resource.data.entityType
+        && data().createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+
+    // Fil d'activité : ajout seulement, au nom de la personne connectée.
+    match /activity/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && data().actorId == request.auth.uid && data().at is int;
+      allow update, delete: if false;
+    }
+
+    // Compteurs des références lisibles : uniquement +1.
+    match /counters/{name} {
+      allow read: if isMember();
+      allow create: if isMember() && data().next == 1;
+      allow update: if isMember() && data().next == resource.data.next + 1;
+      allow delete: if false;
+    }
+  }
+}

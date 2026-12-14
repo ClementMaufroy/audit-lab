@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/* Le mode sombre est piloté par la classe .dark sur <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Jetons de couleur : une seule source, reprise de la maquette validée. */
+@theme inline {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-bg: var(--al-bg);
+  --color-sidebar: var(--al-sidebar);
+  --color-surface: var(--al-surface);
+  --color-surface-2: var(--al-surface-2);
+  --color-ink: var(--al-ink);
+  --color-muted: var(--al-muted);
+  --color-line: var(--al-line);
+  --color-accent: var(--al-accent);
+  --color-accent-ink: var(--al-accent-ink);
+  --color-accent-soft: var(--al-accent-soft);
+  --color-nav-active: var(--al-nav-active);
+  --color-link: var(--al-link);
+  --color-warn-bg: var(--al-warn-bg);
+  --color-warn-ink: var(--al-warn-ink);
+}
+
+:root {
+  --al-bg: #f6f6f3; --al-sidebar: #fbfbf9; --al-surface: #ffffff; --al-surface-2: #f0f0ec;
+  --al-ink: #18181b; --al-muted: #5b5b66; --al-line: #e4e4df;
+  --al-accent: #4338ca; --al-accent-ink: #ffffff; --al-accent-soft: #e8e9ff;
+  --al-nav-active: #ececE7; --al-link: #4338ca; --al-warn-bg: #fef3c7; --al-warn-ink: #92400e;
+  color-scheme: light;
+}
+.dark {
+  --al-bg: #0e0e12; --al-sidebar: #121217; --al-surface: #18181e; --al-surface-2: #23232b;
+  --al-ink: #f4f4f5; --al-muted: #a1a1aa; --al-line: #2f2f38;
+  --al-accent: #818cf8; --al-accent-ink: #0e0e12; --al-accent-soft: #26285a;
+  --al-nav-active: #23232b; --al-link: #a5b4fc; --al-warn-bg: #3b2d0c; --al-warn-ink: #fcd34d;
+  color-scheme: dark;
+}
+
+html, body, #root { min-height: 100%; }
+body { margin: 0; background: var(--al-bg); color: var(--al-ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+
+@keyframes al-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.al-fade { animation: al-fade 0.25s ease; }
+@media (prefers-reduced-motion: reduce) { .al-fade { animation: none; } }

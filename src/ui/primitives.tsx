@@ -1,0 +1,66 @@
+/**
+ * Composants visuels de base, réutilisés par tous les espaces.
+ * Toute nouvelle brique d'interface commune vient ici, jamais dans un espace.
+ */
+import clsx from "clsx";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+
+type Variant = "primary" | "secondary" | "ghost";
+
+export function Button({
+  variant = "secondary",
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+  return (
+    <button
+      {...props}
+      className={clsx(
+        "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 font-semibold transition-colors disabled:opacity-45",
+        variant === "primary" && "bg-accent text-accent-ink hover:brightness-110",
+        variant === "secondary" && "border border-line bg-surface text-ink hover:bg-surface-2",
+        variant === "ghost" && "bg-transparent text-muted hover:text-ink",
+        className
+      )}
+    />
+  );
+}
+
+export function Card({ className, children }: { className?: string; children: ReactNode }) {
+  return <section className={clsx("rounded-2xl border border-line bg-surface p-5", className)}>{children}</section>;
+}
+
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 className="m-0 text-[26px] font-bold tracking-tight">{title}</h1>
+        {subtitle && <p className="mt-0.5 text-muted">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+    </div>
+  );
+}
+
+export function Avatar({ name, color, size = 28 }: { name: string; color: string; size?: number }) {
+  const initials = name.split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase();
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex shrink-0 items-center justify-center rounded-full font-bold text-white"
+      style={{ width: size, height: size, background: color, fontSize: Math.round(size * 0.38) }}
+    >
+      {initials}
+    </span>
+  );
+}
+
+/** Encart provisoire pour un espace dont le lot n'est pas encore livré. */
+export function UpcomingLot({ lot, children }: { lot: string; children: ReactNode }) {
+  return (
+    <Card className="border-dashed">
+      <div className="text-xs font-semibold uppercase tracking-wider text-muted">{lot}</div>
+      <p className="mt-1.5 mb-0 text-[15px]">{children}</p>
+    </Card>
+  );
+}

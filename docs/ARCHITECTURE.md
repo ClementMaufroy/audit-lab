@@ -1,0 +1,65 @@
+# Architecture d'Audit Lab
+
+## Vue d'ensemble
+
+```
+Navigateur / application Chrome installée (PWA)
+  └─ Application web statique React + TypeScript, servie par GitHub Pages (/audit-lab/)
+       ├─ Firebase Authentication (Google)  → identité
+       └─ Cloud Firestore                   → données temps réel, protégées par firestore.rules
+GitHub Actions : typage + tests + tests des règles + construction → mise en ligne
+```
+
+Aucun serveur à administrer. Le dépôt est public et ne contient ni donnée ni secret.
+
+## Couches
+
+| Dossier | Rôle | Peut importer |
+|---|---|---|
+| `src/domain/` | Règles métier pures : schémas, cycles de vie, intégrité, flux entre modules, arborescence d'écrans | zod uniquement |
+| `src/data/` | Seule porte vers Firebase : authentification, abonnements, écritures avec historique et activité | domain, firebase |
+| `src/ui/` | Briques visuelles communes | react, clsx, lucide |
+| `src/features/` | Espaces de l'application (tableau de bord, idées, cartographie, écrans, paramètres) | domain, data, ui, app |
+| `src/app/` | Routage, mise en page, garde d'authentification, thème | tout sauf firebase direct |
+
+**Règle d'or : un espace n'importe jamais Firebase directement.**
+
+## Données en mémoire
+À trois utilisateurs et quelques centaines d'éléments, chaque collection est écoutée en temps réel en entier
+(`subscribeCollection`). Recherche, filtres, Kanban, flux et indicateurs se calculent dans le navigateur.
+Hypothèse à réexaminer au-delà de quelques milliers d'éléments.
+
+## Écritures
+- `createDocument` / `updateDocument` (`src/data/store.ts`) ajoutent les champs communs, écrivent **uniquement
+  les champs modifiés**, et tracent historique + activité **dans le même lot atomique**.
+- Les opérations qui touchent plusieurs objets (fusion de modules…) sont calculées par une fonction pure de
+  `src/domain/integrity.ts`, puis appliquées en une transaction.
+- Corbeille (`deletedAt`) pour idées et commentaires ; aucune suppression définitive depuis l'application.
+
+## Sécurité
+- Connexion Google, mémorisée sur le poste (D2).
+- Accès réservé aux comptes présents dans `members` avec `active = true`. La collection `members` n'est
+  modifiable que depuis la console Firebase.
+- `firestore.rules` : tout est refusé par défaut ; contrôle de l'auteur, des dates de création, des références ;
+  historique et activité en ajout seul ; compteurs en +1 uniquement.
+- Les règles sont testées dans la CI (`tests/rules/`, émulateur Firestore).
+- Publication des règles : automatique par la CI dès que le secret `FIREBASE_SERVICE_ACCOUNT` et la variable
+  `FIREBASE_PROJECT_ID` sont définis dans GitHub ; sinon, copier `firestore.rules` dans la console Firebase.
+
+## Ajouter un membre
+1. La personne se connecte une première fois : l'écran affiche son identifiant.
+2. Console Firebase → Firestore → collection `members` → document dont l'identifiant est cet UID, avec :
+   `displayName` (texte), `email` (texte), `color` (texte, ex. `#0F766E`), `active` (booléen `true`).
+
+## Sauvegarde (lot 5)
+Corbeille et historique ; export/import JSON dans l'application ; sauvegarde hebdomadaire automatique vers un
+dépôt privé via GitHub Actions.
+
+## Commandes
+| Commande | Effet |
+|---|---|
+| `npm run dev` | Serveur local |
+| `npm run typecheck` | Vérification des types |
+| `npm test` | Tests de la couche métier |
+| `npm run test:rules` | Tests des règles (Java + émulateur requis ; tournent dans la CI) |
+| `npm run build` | Construction pour la mise en ligne |
