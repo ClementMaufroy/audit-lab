@@ -54,8 +54,8 @@ Hypothèse à réexaminer au-delà de quelques milliers d'éléments.
    `displayName` (texte), `email` (texte), `color` (texte, ex. `#0F766E`), `active` (booléen `true`).
 
 ## Sauvegarde (lot 5)
-Corbeille et historique ; export/import JSON dans l'application ; sauvegarde hebdomadaire automatique vers un
-dépôt privé via GitHub Actions.
+Corbeille et historique ; export JSON et vérification de fichier dans l'application ; sauvegarde hebdomadaire
+automatique chiffrée (artefact GitHub, 90 jours) et restauration par GitHub Actions. Mode d'emploi : `docs/SAUVEGARDE.md`.
 
 ## Commandes
 | Commande | Effet |

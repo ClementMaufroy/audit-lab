@@ -1,0 +1,43 @@
+name: Restauration d'une sauvegarde
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Numéro de l'exécution « Sauvegarde hebdomadaire » à restaurer (visible dans son adresse)"
+        required: true
+      confirmation:
+        description: "Tapez RESTAURER pour confirmer (les documents de même identifiant seront écrasés)"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  restaurer:
+    if: inputs.confirmation == 'RESTAURER'
+    runs-on: ubuntu-latest
+    env:
+      SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: sauvegarde-chiffree
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Déchiffrer et restaurer
+        run: |
+          npm ci
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE \
+            -in sauvegarde.json.enc -out "$RUNNER_TEMP/sauvegarde.json"
+          echo "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" node scripts/restore.mjs "$RUNNER_TEMP/sauvegarde.json"
+          rm "$RUNNER_TEMP/sauvegarde.json" "$RUNNER_TEMP/sa.json"

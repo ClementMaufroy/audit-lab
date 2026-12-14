@@ -1,5 +1,6 @@
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
+import { ExportsPage } from "../features/exports/ExportsPage";
 import { IdeaPage } from "../features/ideas/IdeaPage";
 import { IdeasPage } from "../features/ideas/IdeasPage";
 import { MapPage } from "../features/map/MapPage";
@@ -23,6 +24,7 @@ export function App() {
               <Route path="cartographie" element={<MapPage />} />
               <Route path="ecrans" element={<ScreensPage />} />
               <Route path="parametres" element={<SettingsPage />} />
+              <Route path="exports" element={<ExportsPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

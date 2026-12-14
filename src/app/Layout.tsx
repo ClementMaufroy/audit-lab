@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import {
-  FlaskConical, LayoutDashboard, Lightbulb, Lock, LogOut, Map, Monitor, Moon, Plus, SlidersHorizontal, Sun
+  Download, FlaskConical, LayoutDashboard, Lightbulb, Lock, LogOut, Map, Monitor, Moon, Plus, SlidersHorizontal, Sun
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
@@ -14,12 +14,13 @@ const NAV: { to: string; label: string; icon: ReactNode; end?: boolean }[] = [
   { to: "/idees", label: "Mur d'idées", icon: <Lightbulb size={18} /> },
   { to: "/cartographie", label: "Cartographie", icon: <Map size={18} /> },
   { to: "/ecrans", label: "Écrans et navigation", icon: <Monitor size={18} /> },
-  { to: "/parametres", label: "Paramètres", icon: <SlidersHorizontal size={18} /> }
+  { to: "/parametres", label: "Paramètres", icon: <SlidersHorizontal size={18} /> },
+  { to: "/exports", label: "Exports et sauvegarde", icon: <Download size={18} /> }
 ];
 
 const NEXT: { label: string; version: string }[] = [
   { label: "Fonctionnalités", version: "V2" },
-  { label: "Export complet pour Claude", version: "V2" },
+  { label: "Export complet (spécifications)", version: "V2" },
   { label: "Dépendances entre fonctionnalités", version: "V3" },
   { label: "Suivi du projet", version: "V3" }
 ];
@@ -31,7 +32,8 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen flex-wrap bg-bg text-ink">
-      <nav aria-label="Navigation principale" className="flex max-w-full flex-[1_1_236px] flex-col gap-1 border-r border-line bg-sidebar px-3.5 py-5">
+      {/* Bandeau fixe sur ordinateur : seule la partie droite défile. Sur téléphone, il s'empile au-dessus. */}
+      <nav aria-label="Navigation principale" className="flex max-w-full flex-[1_1_236px] flex-col gap-1 border-r border-line bg-sidebar px-3.5 py-5 min-[820px]:sticky min-[820px]:top-0 min-[820px]:h-screen min-[820px]:max-w-[280px] min-[820px]:self-start min-[820px]:overflow-y-auto">
         <div className="flex items-center gap-2.5 px-2 pb-4">
           <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] bg-accent text-accent-ink">
             <FlaskConical size={18} aria-hidden="true" />

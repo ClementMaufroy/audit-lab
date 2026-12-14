@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 0.6.0 — Lot 5 : accueil et sécurité des données — en recette (MVP complet)
+- Tableau de bord complet et fil d'activité en direct.
+- Export pour Claude (Markdown) avec options, aperçu, copie et téléchargement.
+- Sauvegarde JSON depuis l'application et vérification d'un fichier.
+- Sauvegarde hebdomadaire chiffrée et restauration par GitHub Actions ; publication automatique des règles.
+- Bandeau latéral fixe sur ordinateur.
+- +13 tests (70 au total).
+
 ## 0.5.0 — Lot 4 : écrans et navigation — en recette
 - « Charger l'exemple de navigation » : 6 gabarits et l'arborescence de la maquette, reliés aux modules et
   objets métier existants par leur nom.

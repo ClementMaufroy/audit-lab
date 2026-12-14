@@ -23,3 +23,5 @@ Toute nouvelle décision est ajoutée ici et là-bas, sans effacer les précéde
 | D15 | Objets métier à source unique ; dépendances entre modules calculées | 14/12/2026 |
 | D16 | Espace « Écrans et navigation » (écrans + gabarits) dans le MVP | 14/12/2026 |
 | D17 | Export Markdown simple dans le MVP (lot 5) | 14/12/2026 |
+| D18 | Connexion par e-mail et mot de passe (comptes créés dans la console) | 14/12/2026 |
+| D19 | Restauration par GitHub Actions (compte de service) au lieu d'un import dans l'application ; sauvegardes hebdomadaires chiffrées, 90 jours | 14/12/2026 |

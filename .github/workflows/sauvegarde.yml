@@ -1,0 +1,49 @@
+name: Sauvegarde hebdomadaire
+
+on:
+  schedule:
+    - cron: "17 5 * * 1" # chaque lundi vers 6 h (heure de Paris)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sauvegarder:
+    runs-on: ubuntu-latest
+    env:
+      SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Vérifier la configuration
+        id: config
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ] || [ -z "$FIREBASE_PROJECT_ID" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "Configuration incomplète (FIREBASE_SERVICE_ACCOUNT, FIREBASE_PROJECT_ID, BACKUP_PASSPHRASE) - sauvegarde ignorée."
+            echo "pret=non" >> "$GITHUB_OUTPUT"
+          else
+            echo "pret=oui" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.pret == 'oui'
+      - uses: actions/setup-node@v4
+        if: steps.config.outputs.pret == 'oui'
+        with:
+          node-version: 22
+          cache: npm
+      - name: Lire la base et chiffrer la sauvegarde
+        if: steps.config.outputs.pret == 'oui'
+        run: |
+          npm ci
+          echo "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" node scripts/backup.mjs > "$RUNNER_TEMP/sauvegarde.json"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE \
+            -in "$RUNNER_TEMP/sauvegarde.json" -out sauvegarde.json.enc
+          rm "$RUNNER_TEMP/sauvegarde.json" "$RUNNER_TEMP/sa.json"
+      - uses: actions/upload-artifact@v4
+        if: steps.config.outputs.pret == 'oui'
+        with:
+          name: sauvegarde-chiffree
+          path: sauvegarde.json.enc
+          retention-days: 90
